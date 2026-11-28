@@ -1,29 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, m } from 'motion/react'
 import {
-  ArrowDownNarrowWide,
-  ArrowUpDown,
   ArrowUpRight,
-  Box,
-  ChartNoAxesCombined,
   Check,
-  LayoutDashboard,
+  CircleCheck,
+  Clock3,
   LoaderCircle,
-  Package,
   Plus,
-  Search,
+  Table2,
   TriangleAlert,
   WifiOff,
   X,
 } from 'lucide-react'
 import { createApi, resolveBase } from './api.js'
-import { isLow, MAX_INTEGER, number } from './domain.js'
+import { isLow, MAX_INTEGER, number, summarize } from './domain.js'
+import { page, rise, useMotionTiming } from './motion.js'
 import Dashboard from './components/Dashboard.jsx'
 import ProductTable from './components/ProductTable.jsx'
 import ProductForm from './components/ProductForm.jsx'
 import Dialog from './components/Dialog.jsx'
 import Documentation from './components/Documentation.jsx'
 import ProjectDetails from './components/ProjectDetails.jsx'
-import ProjectResources from './components/ProjectResources.jsx'
+import Navigation from './components/Navigation.jsx'
+import WorkspaceBar from './components/WorkspaceBar.jsx'
+import InventoryToolbar from './components/InventoryToolbar.jsx'
+import StockInsights from './components/StockInsights.jsx'
 
 const base = resolveBase(import.meta.env.VITE_API_BASE_URL, import.meta.env.DEV)
 const api = createApi(base)
@@ -52,9 +53,17 @@ export default function App() {
   const [deleting, setDeleting] = useState(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(null)
   const [help, setHelp] = useState(false)
   const [documentation, setDocumentation] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const closeMobile = useCallback(() => setMobileOpen(false), [])
+  const timing = useMotionTiming()
+  const openEditor = useCallback((product) => setEditor({ product }), [])
+  const confirmDelete = useCallback((product) => {
+    setDeleting(product)
+    setDeleteError('')
+  }, [])
   const requestRef = useRef(null)
   const searchTimer = useRef(null)
   // Keep request intent separate from the last successful snapshot shown below.
@@ -114,19 +123,17 @@ export default function App() {
   }, [load])
   useEffect(() => {
     if (!notice) return
-    const timer = setTimeout(() => setNotice(''), 6000)
+    const timer = setTimeout(() => setNotice(null), 6000)
     return () => clearTimeout(timer)
   }, [notice])
-  const lowCount = all?.filter(isLow).length
-  const healthyCount = all ? all.length - lowCount : 0
-  const healthPercent = all?.length
-    ? Math.round((healthyCount / all.length) * 100)
-    : 0
+  const stats = useMemo(() => (all === null ? null : summarize(all)), [all])
 
   async function save(product, editing) {
     await api.save(product, editing)
     setEditor(null)
-    setNotice(`${product.name} ${editing ? 'updated' : 'added'} successfully.`)
+    setNotice({
+      message: `${product.name} ${editing ? 'updated' : 'added'} successfully.`,
+    })
     await refreshView()
   }
   async function remove() {
@@ -134,7 +141,7 @@ export default function App() {
     setDeleteError('')
     try {
       await api.remove(deleting.id)
-      setNotice(`${deleting.name} deleted successfully.`)
+      setNotice({ message: `${deleting.name} deleted successfully.` })
       setDeleting(null)
       await refreshView()
     } catch (err) {
@@ -194,47 +201,35 @@ export default function App() {
       <a className="skip-link" href="#main">
         Skip to inventory
       </a>
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <a className="brand" href="#main" aria-label="StockRoom home">
-            <span className="brand-symbol">
-              <Box size={25} strokeWidth={1.7} />
-            </span>
-            <span>StockRoom</span>
-          </a>
-        </div>
-        <span className="nav-label">WORKSPACE</span>
-        <nav aria-label="Main navigation">
-          <button
-            aria-label="Dashboard"
-            aria-current={view !== 'low' ? 'page' : undefined}
-            className={view !== 'low' ? 'nav-item active' : 'nav-item'}
-            onClick={showAll}
-          >
-            <LayoutDashboard size={18} />
-            <span>Dashboard</span>
-            <span className="nav-dot" />
-          </button>
-          <button
-            aria-label="Stock watch"
-            aria-current={view === 'low' ? 'page' : undefined}
-            className={view === 'low' ? 'nav-item active' : 'nav-item'}
-            onClick={() => selectView('low')}
-          >
-            <TriangleAlert size={18} />
-            <span>Stock watch</span>
-            {lowCount != null && <span className="nav-count">{lowCount}</span>}
-          </button>
-        </nav>
-        <ProjectResources className="sidebar-resources" />
-      </aside>
-      <div className="main-shell">
-        <header className="project-header">
+      <Navigation
+        view={view}
+        lowCount={stats?.low}
+        mobileOpen={mobileOpen}
+        onCloseMobile={closeMobile}
+        onNavigate={(target) =>
+          target === 'all' ? showAll() : selectView(target)
+        }
+      />
+      <m.div
+        className="main-shell"
+        initial={timing.reduced ? false : 'hidden'}
+        animate="visible"
+        variants={page}
+      >
+        <WorkspaceBar
+          view={view}
+          configured={!!base}
+          loading={loading}
+          error={!!error}
+          mobileOpen={mobileOpen}
+          onMenu={() => setMobileOpen(true)}
+        />
+        <m.header className="project-header" variants={rise}>
           <ProjectDetails onDocumentation={() => setDocumentation(true)} />
-        </header>
-        <main id="main">
+        </m.header>
+        <main id="main" tabIndex={-1}>
           {error && (
-            <div className="connection-alert" role="alert">
+            <div className="connection-alert glass" role="alert">
               <WifiOff size={21} />
               <div>
                 <strong>
@@ -259,29 +254,48 @@ export default function App() {
               </button>
             </div>
           )}
-          <div className="page-heading">
+          <m.div className="page-heading" variants={rise}>
             <h1>Dashboard</h1>
-          </div>
+            {updated && (
+              <span className="sync-time">
+                <Clock3 size={14} />
+                {error ? 'Last successful sync' : 'Last synced'}{' '}
+                <time dateTime={updated.toISOString()}>
+                  {updated.toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </time>
+              </span>
+            )}
+          </m.div>
           <Dashboard
-            products={all}
+            stats={stats}
+            loading={loading}
             stale={Boolean(error)}
             onLowStock={() => selectView('low')}
           />
-          <section
-            className="inventory-card"
+          <m.section
+            variants={rise}
+            className="inventory-card glass"
             aria-labelledby="inventory-heading"
             aria-busy={loading}
           >
             <div className="inventory-heading">
-              <div className="section-title inventory-title">
-                <h2 id="inventory-heading">Currently Showing</h2>
-                <p className="showing-summary" data-testid="showing-count">
-                  {loading
-                    ? 'Updating…'
-                    : all === null
-                      ? '— items'
-                      : `${number(rows.length)} ${rows.length === 1 ? 'item' : 'items'}`}
-                </p>
+              <div className="inventory-title">
+                <span className="section-icon">
+                  <Table2 size={19} />
+                </span>
+                <div>
+                  <h2 id="inventory-heading">Currently Showing</h2>
+                  <p className="showing-summary" data-testid="showing-count">
+                    {loading
+                      ? 'Updating…'
+                      : all === null
+                        ? '— items'
+                        : `${number(rows.length)} ${rows.length === 1 ? 'item' : 'items'}`}
+                  </p>
+                </div>
               </div>
               <button
                 className="button primary add-product"
@@ -291,90 +305,24 @@ export default function App() {
                 Add Product
               </button>
             </div>
-            <div className="inventory-toolbar">
-              <form
-                className="search-form"
-                role="search"
-                onSubmit={submitSearch}
-              >
-                <select
-                  aria-label="Search mode"
-                  value={searchMode}
-                  onChange={(e) => queueSearch(search, e.target.value)}
-                >
-                  <option value="id">By ID</option>
-                  <option value="name">By name</option>
-                </select>
-                <div className="search-input">
-                  <Search size={17} />
-                  <input
-                    aria-label={
-                      searchMode === 'id'
-                        ? 'Product ID to search'
-                        : 'Product name to search'
-                    }
-                    aria-invalid={!!searchError}
-                    aria-describedby={searchError ? 'search-error' : undefined}
-                    inputMode={searchMode === 'id' ? 'numeric' : 'text'}
-                    placeholder={
-                      searchMode === 'id' ? 'Enter an ID…' : 'Enter a name…'
-                    }
-                    value={search}
-                    onChange={(e) => queueSearch(e.target.value)}
-                  />
-                </div>
-                <button
-                  className="button search-button"
-                  disabled={!search.trim()}
-                >
-                  Search by {searchMode === 'id' ? 'ID' : 'Name'}
-                </button>
-              </form>
-              <div className="sort-controls">
-                <button
-                  className={`button tool ${view === 'id' ? 'selected' : ''}`}
-                  aria-pressed={view === 'id'}
-                  onClick={() => selectView('id')}
-                  disabled={loading}
-                >
-                  <ArrowDownNarrowWide size={16} />
-                  Sort by ID
-                </button>
-                <button
-                  className={`button tool ${view === 'price' ? 'selected' : ''}`}
-                  aria-pressed={view === 'price'}
-                  onClick={() => selectView('price')}
-                  disabled={loading}
-                >
-                  <ArrowUpDown size={16} />
-                  Sort by Price
-                </button>
-                <button
-                  className={`button tool ${view === 'lowest' ? 'selected' : ''}`}
-                  aria-pressed={view === 'lowest'}
-                  onClick={() => selectView('lowest')}
-                  disabled={loading}
-                >
-                  <ChartNoAxesCombined size={16} />
-                  Lowest Stock
-                </button>
-              </div>
-            </div>
-            {searchError && (
-              <p id="search-error" className="search-error" role="alert">
-                {searchError}
-              </p>
-            )}
+            <InventoryToolbar
+              view={view}
+              loading={loading}
+              search={search}
+              searchMode={searchMode}
+              searchError={searchError}
+              onSearchChange={queueSearch}
+              onSubmit={submitSearch}
+              onView={selectView}
+            />
             <ProductTable
               products={rows}
               loading={loading}
               loaded={all !== null}
               failed={!!error}
-              onEdit={(p) => setEditor({ product: p })}
-              onDelete={(p) => {
-                setDeleting(p)
-                setDeleteError('')
-              }}
+              onEdit={openEditor}
+              onDelete={confirmDelete}
+              query={activeSearch}
               onAdd={() => setEditor({})}
               onReset={showAll}
               view={view}
@@ -401,190 +349,142 @@ export default function App() {
                   </>
                 )}
               </span>
-              <span>
-                {error && all !== null
-                  ? 'Last successful snapshot'
-                  : updated
-                    ? `Updated ${updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                    : ''}
-              </span>
+              {error && all !== null && <span>Last successful snapshot</span>}
             </div>
-          </section>
-          <section className="insights-grid" aria-label="Inventory insights">
-            <article className="health-card">
-              <div className="section-title">
-                <span className="health-symbol">
-                  <Package size={20} />
-                </span>
-                <div>
-                  <h2>Stock health</h2>
-                </div>
-              </div>
-              <div className="health-summary">
-                <strong>{all?.length ? `${healthPercent}%` : '—'}</strong>
-                <span>
-                  {all?.length
-                    ? 'above minimum stock'
-                    : all
-                      ? 'Add products to see stock health'
-                      : 'Connect to see stock health'}
-                </span>
-              </div>
-              <div
-                className={`health-track${all?.length ? '' : ' empty'}`}
-                role="img"
-                aria-label={
-                  all?.length
-                    ? `${healthyCount} products above minimum stock, ${lowCount} at or below minimum stock`
-                    : 'No stock data available'
-                }
-              >
-                <span style={{ width: `${healthPercent}%` }} />
-              </div>
-              <div className="health-legend">
-                <span>
-                  <i />
-                  {all ? number(healthyCount) : '—'} above minimum
-                </span>
-                <span>
-                  <i />
-                  {all ? number(lowCount) : '—'} need attention
-                </span>
-              </div>
-            </article>
-            <article className="attention-card">
-              <div className="section-title">
-                <span className="health-symbol">
-                  <ChartNoAxesCombined size={20} />
-                </span>
-                <h2>Stock review</h2>
-              </div>
-              <p>
-                Find the product with the fewest units to review its stock
-                level.
-              </p>
-              <button
-                className="text-button"
-                onClick={() => selectView('lowest')}
-                disabled={loading}
-              >
-                Check Lowest Stock
-                <ArrowUpRight size={17} />
-              </button>
-            </article>
-          </section>
+          </m.section>
+          <StockInsights
+            stats={stats}
+            loading={loading}
+            onLowest={() => selectView('lowest')}
+          />
         </main>
-      </div>
-      <footer className="mobile-project-resources">
-        <ProjectResources />
-      </footer>
-      {notice && (
-        <div className="toast" role="status">
-          <Check size={18} />
-          <span>{notice}</span>
-          <button
-            className="icon-button"
-            onClick={() => setNotice('')}
-            aria-label="Dismiss notification"
+      </m.div>
+      <AnimatePresence>
+        {notice && (
+          <m.div
+            key="inventory-notification"
+            className="glass toast"
+            role="status"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={timing.toast}
           >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-      {editor && (
-        <ProductForm
-          product={editor.product}
-          onClose={() => setEditor(null)}
-          onSave={save}
-        />
-      )}
-      {deleting && (
-        <Dialog
-          title="Delete Product"
-          eyebrow="Inventory / Remove product"
-          onClose={() => setDeleting(null)}
-          busy={deleteBusy}
-          className="delete-dialog"
-        >
-          <div className="delete-icon">
-            <TriangleAlert size={26} />
-          </div>
-          <p className="dialog-description">
-            Delete <strong>{deleting.name}</strong> (#{deleting.id}) from your
-            inventory? This permanently removes the product and its stock
-            record.
-          </p>
-          {deleteError && (
-            <p className="inline-error" role="alert">
-              {deleteError}
-            </p>
-          )}
-          <div className="dialog-footer">
+            <CircleCheck size={19} />
+            <span>{notice.message}</span>
             <button
-              className="button secondary"
-              onClick={() => setDeleting(null)}
-              disabled={deleteBusy}
+              className="icon-button"
+              onClick={() => setNotice(null)}
+              aria-label="Dismiss notification"
             >
-              Cancel
+              <X size={16} />
             </button>
-            <button
-              className="button danger"
-              onClick={remove}
-              disabled={deleteBusy}
-            >
-              {deleteBusy && <LoaderCircle size={16} className="spin" />}
-              {deleteBusy ? 'Deleting…' : 'Delete Product'}
-            </button>
-          </div>
-        </Dialog>
-      )}
-      {help && (
-        <Dialog
-          title="Your workspace, connected"
-          eyebrow="StockRoom / Connection guide"
-          onClose={() => setHelp(false)}
-        >
-          <div className="help-content">
-            <p>
-              StockRoom reads and saves products directly through your Inventory
-              Optimization Engine. No sample inventory is used.
-            </p>
-            <div className="connection-detail">
-              <span>API base URL</span>
-              <code>{base || 'Not configured'}</code>
+          </m.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {editor && (
+          <ProductForm
+            key="product-editor"
+            product={editor.product}
+            onClose={() => setEditor(null)}
+            onSave={save}
+          />
+        )}
+        {deleting && (
+          <Dialog
+            key="delete"
+            title="Delete Product"
+            eyebrow="Inventory / Remove product"
+            onClose={() => setDeleting(null)}
+            busy={deleteBusy}
+            className="delete-dialog"
+          >
+            <div className="delete-icon">
+              <TriangleAlert size={26} />
             </div>
-            <h3>Local development</h3>
-            <p>
-              Start the Crow server on port 8080, then run{' '}
-              <code>npm run dev</code>. Vite forwards local API requests to the
-              server.
+            <p className="dialog-description">
+              Delete <strong>{deleting.name}</strong> (#{deleting.id}) from your
+              inventory? This permanently removes the product and its stock
+              record.
             </p>
-            <h3>Public website</h3>
-            <p>
-              Set the GitHub repository variable <code>VITE_API_BASE_URL</code>{' '}
-              to your public HTTPS backend URL, including <code>/api</code>,
-              then rerun the deployment. The backend must allow this website’s
-              origin through CORS.
-            </p>
-            <h3>Reading your stock</h3>
-            <p>
-              Low stock means quantity is at or below minimum stock. Dashboard
-              totals always reflect the full inventory, even when viewing search
-              or sorted results. Prices use your inventory’s currency; the API
-              does not specify one.
-            </p>
-          </div>
-          <div className="dialog-footer">
-            <button className="button primary" onClick={() => setHelp(false)}>
-              Got it
-              <Check size={16} />
-            </button>
-          </div>
-        </Dialog>
-      )}
-      {documentation && (
-        <Documentation onClose={() => setDocumentation(false)} />
-      )}
+            {deleteError && (
+              <p className="inline-error" role="alert">
+                {deleteError}
+              </p>
+            )}
+            <div className="dialog-footer">
+              <button
+                className="button secondary"
+                onClick={() => setDeleting(null)}
+                data-initial-focus
+                disabled={deleteBusy}
+              >
+                Cancel
+              </button>
+              <button
+                className="button danger"
+                onClick={remove}
+                disabled={deleteBusy}
+              >
+                {deleteBusy && <LoaderCircle size={16} className="spin" />}
+                {deleteBusy ? 'Deleting…' : 'Delete Product'}
+              </button>
+            </div>
+          </Dialog>
+        )}
+        {help && (
+          <Dialog
+            key="connection-guide"
+            title="Your workspace, connected"
+            eyebrow="StockRoom / Connection guide"
+            onClose={() => setHelp(false)}
+          >
+            <div className="help-content">
+              <p>
+                StockRoom reads and saves products directly through your
+                Inventory Optimization Engine. No sample inventory is used.
+              </p>
+              <div className="connection-detail">
+                <span>API base URL</span>
+                <code>{base || 'Not configured'}</code>
+              </div>
+              <h3>Local development</h3>
+              <p>
+                Start the Crow server on port 8080, then run{' '}
+                <code>npm run dev</code>. Vite forwards local API requests to
+                the server.
+              </p>
+              <h3>Public website</h3>
+              <p>
+                Set the GitHub repository variable{' '}
+                <code>VITE_API_BASE_URL</code> to your public HTTPS backend URL,
+                including <code>/api</code>, then rerun the deployment. The
+                backend must allow this website’s origin through CORS.
+              </p>
+              <h3>Reading your stock</h3>
+              <p>
+                Low stock means quantity is at or below minimum stock. Dashboard
+                totals always reflect the full inventory, even when viewing
+                search or sorted results. Prices use your inventory’s currency;
+                the API does not specify one.
+              </p>
+            </div>
+            <div className="dialog-footer">
+              <button className="button primary" onClick={() => setHelp(false)}>
+                Got it
+                <Check size={16} />
+              </button>
+            </div>
+          </Dialog>
+        )}
+        {documentation && (
+          <Documentation
+            key="documentation"
+            onClose={() => setDocumentation(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

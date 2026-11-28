@@ -48,24 +48,20 @@ export default function ProductForm({ product, onClose, onSave }) {
     <Dialog
       title={editing ? 'Edit Product' : 'Add Product'}
       eyebrow={
-        editing ? `Inventory / #${product.id}` : 'Make room for something new'
+        editing ? `Inventory / #${product.id}` : 'Inventory / New product'
       }
       onClose={onClose}
       busy={busy}
     >
       <p className="dialog-description">
         {editing
-          ? 'Keep your product details and stock levels up to date.'
-          : 'Add the details below to bring a product into your inventory.'}{' '}
-        All fields are required. Product IDs must be unique.
+          ? 'All fields are required. The product ID is fixed after creation.'
+          : 'All fields are required. Choose a unique product ID.'}
       </p>
       <form onSubmit={submit} noValidate>
         <div className="form-grid">
           {fields.map(([key, label, type, placeholder]) => (
-            <div
-              className={`field ${key === 'name' || key === 'category' ? 'wide' : ''}`}
-              key={key}
-            >
+            <div className={`field field-${key}`} key={key}>
               <label htmlFor={`field-${key}`}>
                 {label}
                 {key === 'id' && editing && <span> · fixed</span>}
@@ -85,7 +81,9 @@ export default function ProductForm({ product, onClose, onSave }) {
                 }
                 value={values[key]}
                 placeholder={placeholder}
-                autoFocus={key === (editing ? 'name' : 'id')}
+                data-initial-focus={
+                  key === (editing ? 'name' : 'id') || undefined
+                }
                 disabled={busy || (editing && key === 'id')}
                 aria-invalid={!!errors[key]}
                 aria-describedby={

@@ -12,7 +12,8 @@ A React + Vite inventory workspace for the existing C++17 Crow Inventory Optimiz
 - Show all products, search by exact ID or partial name, sort by ID, sort by price, and find lowest stock through the real backend endpoints.
 - Dashboard totals for products, stock units, low-stock products, and categories, plus a stock-health visualization.
 - Low-stock watch view, loading and empty states, server-error messages, and last-successful-snapshot labeling when a refresh fails.
-- Responsive layout, keyboard-operable native dialogs, focus restoration, screen-reader labels, reduced-motion support, and self-hosted SVG assets.
+- Arctic Pearl glass surfaces, self-hosted Inter typography and artwork, and animated statistics that respect reduced motion.
+- A desktop dock that expands on hover or keyboard focus and remembers its pin setting. On mobile, swipe to close the drawer. Native dialogs restore focus to the opening control.
 - In-app documentation, links to both source repositories, Group 12 contributor credits, and a scroll hint when the table overflows.
 - Distinct out-of-stock badges, precise price display, accessible sort announcements, and dialogs that keep the background from scrolling.
 - Search, sorting, and stock-watch context retained after product changes; retry repeats the failed request while clearly labeling the previous snapshot.
@@ -95,7 +96,7 @@ npm run build
 npm run preview
 ```
 
-Vite's base is `/inventory-engine-react/`. JavaScript, CSS, and the SVG favicon are emitted with the repository prefix. System fonts and Lucide SVG icons avoid external font/image services. There are no nested client routes requiring a Pages fallback.
+Vite's base is `/inventory-engine-react/`. JavaScript, CSS, and the SVG favicon are emitted with the repository prefix. Vite bundles the Inter variable font and WebP project artwork locally. Lucide icons render inline. There are no nested client routes requiring a Pages fallback.
 
 `.github/workflows/deploy.yml` runs on pushes to `main`, pull requests to `main`, and manual dispatch. It checks out the repository, sets up Node 24, runs `npm ci`, unit/contract tests, and desktop/mobile browser checks, then builds and uploads `dist/`. A separate least-privilege deployment job publishes through `actions/deploy-pages`. Pull requests validate the build without publishing.
 
@@ -131,10 +132,11 @@ During implementation, the unchanged reference `main.cpp` was compiled with C++1
 - `src/api.js`: URL validation, fetch transport, error handling, and response contracts.
 - `src/domain.js`: form validation, payload conversion, number display, and statistics.
 - `src/components/`: dashboard, product table, native dialog, and product editor.
-- `src/styles.css`: responsive visual system with reduced-motion support.
+- `src/styles.css` and `src/styles/`: shared glass materials, design tokens, and responsive component styles.
+- `src/motion.js`: shared transitions and reduced-motion timings.
 - `tests/`: unit, browser, accessibility, and opt-in live integration checks.
 
-Runtime dependencies: React, React DOM, Lucide React. Development dependencies: Vite, its React plugin, Playwright, axe-core's Playwright integration, and Prettier. No external database or service is required to build the static frontend.
+Runtime dependencies: React, React DOM, Lucide React, and Motion for React. Development dependencies: Vite, its React plugin, Playwright, axe-core's Playwright integration, and Prettier. No external database or service is required to build the static frontend.
 
 ## Project credits
 

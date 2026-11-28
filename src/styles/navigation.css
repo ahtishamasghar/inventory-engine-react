@@ -1,0 +1,317 @@
+.dock {
+  --material: var(--dock-surface);
+  --blur: var(--dock-blur);
+  --solid: #f3f7fc;
+  position: fixed;
+  z-index: 15;
+  inset: 12px auto 12px 12px;
+  width: 64px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 21px;
+}
+.dock[data-expanded='true'] {
+  --material: rgb(248 251 255 / 89%);
+}
+.sidebar-brand,
+.drawer-head {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgb(166 185 212 / 38%);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  position: relative;
+  padding: 2px 4px;
+  text-decoration: none;
+  border-radius: 12px;
+  font-size: 20px;
+  font-weight: 720;
+  letter-spacing: -0.055em;
+}
+.brand-symbol {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: white;
+  background: linear-gradient(148deg, #7198ec, #3568d4 67%, #315fc4);
+  border: 1px solid rgb(42 85 181 / 44%);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 42%),
+    0 3px 7px rgb(58 95 162 / 20%);
+}
+.destinations,
+.project-resources {
+  display: grid;
+  gap: 5px;
+}
+.destinations {
+  margin-top: 13px;
+}
+.dock-section-label {
+  display: block;
+  white-space: nowrap;
+  color: var(--muted);
+  overflow: hidden;
+  padding: 0 12px;
+  margin: 2px 0 5px;
+  font-size: 9px;
+  transition: opacity 140ms;
+}
+.nav-item {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  padding: 0 12px;
+  text-align: left;
+  border-radius: 12px;
+  text-decoration: none;
+  color: #52647e;
+  font-size: 13px;
+  font-weight: 580;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.nav-item:hover {
+  background: rgb(220 231 248 / 75%);
+  color: var(--accent-ink);
+}
+.nav-item.active {
+  color: #2859bf;
+}
+.nav-indicator {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid #c3d5f4;
+  background: #dce8fd;
+  box-shadow: inset 0 1px rgb(255 255 255 / 72%);
+}
+.nav-indicator::before {
+  content: '';
+  position: absolute;
+  inset: 12px auto 12px -1px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--accent);
+}
+.dock-label,
+.nav-trailing {
+  white-space: nowrap;
+  transition:
+    opacity 160ms,
+    transform 220ms var(--ease);
+}
+.nav-trailing {
+  margin-left: auto;
+}
+.nav-count {
+  font-size: 11px;
+  font-weight: 650;
+  background: #e3eaf5;
+  color: #3c516f;
+  padding: 1px 7px;
+  border-radius: 7px;
+}
+.dock[data-expanded='false'] :is(.dock-label, .nav-trailing) {
+  position: absolute;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-5px);
+}
+.dock[data-expanded='false'] .dock-section-label {
+  opacity: 0;
+}
+.nav-item::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 14px);
+  pointer-events: none;
+  white-space: nowrap;
+  color: white;
+  background: #29374e;
+  font-size: 12px;
+  font-weight: 550;
+  padding: 5px 10px;
+  border-radius: 7px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%);
+}
+.dock[data-expanded='false'] .nav-item:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  visibility: visible;
+}
+.dock-bottom {
+  margin-top: auto;
+}
+.project-resources {
+  border-top: 1px solid rgb(166 185 212 / 38%);
+  padding-top: 14px;
+}
+.pin-button {
+  margin-bottom: 10px;
+}
+.workspace-bar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.workspace-location,
+.breadcrumb,
+.connection-state {
+  display: inline-flex;
+  align-items: center;
+}
+.workspace-location {
+  gap: 18px;
+  min-width: 0;
+}
+.workspace-brand {
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 730;
+  letter-spacing: -0.065em;
+}
+.breadcrumb {
+  border-left: 1px solid #c9d5e5;
+  padding-left: 17px;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.breadcrumb strong {
+  color: #344661;
+  font-weight: 600;
+}
+.connection-state {
+  flex-shrink: 0;
+  gap: 7px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid #d3dde9;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 64%);
+  font-size: 11px;
+  font-weight: 580;
+  color: var(--muted);
+}
+.connection-state i,
+.health-legend i,
+.badge i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.connection-state.online i {
+  background-color: var(--healthy);
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 9%);
+}
+.connection-state.pending i {
+  background-color: var(--accent);
+}
+.connection-state.offline i {
+  background-color: var(--low);
+}
+.workspace-bar .menu-button {
+  display: none;
+}
+.drawer[open] {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  inset: 8px auto 8px 8px;
+  margin: 0;
+  width: min(282px, calc(100vw - 50px));
+  max-width: none;
+  height: calc(100% - 16px);
+  max-height: none;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.drawer-head {
+  justify-content: space-between;
+  gap: 10px;
+}
+.drawer .nav-item {
+  min-height: 46px;
+}
+.drawer .project-resources {
+  margin-top: auto;
+}
+@media (min-width: 761px) and (max-height: 515px) {
+  .dock {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .dock .dock-section-label {
+    display: none;
+  }
+  .dock .destinations,
+  .dock .project-resources {
+    gap: 2px;
+  }
+  .dock .nav-item {
+    height: 36px;
+  }
+}
+@media (max-width: 760px) {
+  .dock {
+    display: none;
+  }
+  .workspace-bar {
+    position: sticky;
+    z-index: 10;
+    top: 0;
+    height: 56px;
+    margin: 0 calc(-1 * var(--page-padding)) 12px;
+    padding: 0 var(--page-padding);
+    border-bottom: 1px solid rgb(197 210 228 / 70%);
+    background-color: #edf3fa;
+  }
+  @supports (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    .workspace-bar {
+      background-color: rgb(240 245 251 / 87%);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+  }
+  .workspace-location {
+    gap: 8px;
+  }
+  .workspace-bar .menu-button {
+    display: grid;
+    width: 40px;
+    height: 42px;
+    margin-left: -7px;
+  }
+  .breadcrumb {
+    display: none;
+  }
+}

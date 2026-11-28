@@ -1,4 +1,5 @@
 import React from 'react'
+import { LazyMotion, MotionConfig, domMax } from 'motion/react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import './styles.css'
@@ -25,6 +26,10 @@ class ErrorBoundary extends React.Component {
 
 createRoot(document.getElementById('root')).render(
   <ErrorBoundary>
-    <App />
+    <LazyMotion features={domMax} strict>
+      <MotionConfig reducedMotion="user">
+        <App />
+      </MotionConfig>
+    </LazyMotion>
   </ErrorBoundary>,
 )
