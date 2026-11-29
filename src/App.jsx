@@ -352,11 +352,7 @@ export default function App() {
               {error && all !== null && <span>Last successful snapshot</span>}
             </div>
           </m.section>
-          <StockInsights
-            stats={stats}
-            loading={loading}
-            onLowest={() => selectView('lowest')}
-          />
+          <StockInsights stats={stats} />
         </main>
       </m.div>
       <AnimatePresence>

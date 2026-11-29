@@ -103,6 +103,13 @@ test('dashboard, DSA operations, search and full-list totals', async ({
   await expect(page.getByTestId('total-stock')).toHaveText('36')
   await expect(page.getByTestId('showing-count')).toHaveText('3 items')
   await expect(page.getByTestId('low-stock')).toHaveText('2')
+  await expect(page.getByRole('region', { name: 'Stock health' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Stock review' })).toHaveCount(
+    0,
+  )
+  await expect(
+    page.getByRole('button', { name: 'Check Lowest Stock' }),
+  ).toHaveCount(0)
   await page.getByRole('button', { name: 'Sort by ID', exact: true }).click()
   await expect(page.locator('tbody tr').first()).toContainText('Ceramic cup')
   await page.getByRole('button', { name: 'Sort by Price', exact: true }).click()
