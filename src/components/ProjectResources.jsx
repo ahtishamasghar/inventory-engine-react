@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, CodeXml } from 'lucide-react'
+import { ArrowUpRight, BookOpen, CodeXml, Server } from 'lucide-react'
 
 const resources = [
   [
@@ -9,7 +9,7 @@ const resources = [
   [
     'C++ backend',
     'https://github.com/ahtishamasghar/inventory-optimization-engine',
-    CodeXml,
+    Server,
   ],
   [
     'Setup README',
@@ -18,28 +18,24 @@ const resources = [
   ],
 ]
 
-export default function ProjectResources({ className = '' }) {
+export default function ProjectResources() {
   return (
-    <nav
-      className={`project-resources ${className}`}
-      aria-label="Project resources"
-    >
-      <span className="nav-label">PROJECT RESOURCES</span>
+    <nav className="project-resources" aria-label="Project resources">
+      <span className="dock-section-label">Project resources</span>
       {resources.map(([label, href, Icon]) => (
         <a
+          className="nav-item"
           key={label}
           href={href}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`${label} (opens in a new tab)`}
+          data-tip={label}
+          title={label}
         >
-          <Icon size={18} aria-hidden="true" />
-          <span>{label}</span>
-          <ArrowUpRight
-            size={15}
-            className="resource-arrow"
-            aria-hidden="true"
-          />
+          <Icon size={19} aria-hidden="true" />
+          <span className="dock-label">{label}</span>
+          <ArrowUpRight size={13} className="nav-trailing" aria-hidden="true" />
         </a>
       ))}
     </nav>

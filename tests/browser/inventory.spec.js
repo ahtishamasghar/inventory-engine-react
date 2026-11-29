@@ -82,6 +82,16 @@ async function fixture(page) {
   return requests
 }
 
+async function openNavigation(page) {
+  const menu = page.getByRole('button', { name: 'Open navigation' })
+  if (await menu.isVisible()) await menu.click()
+}
+
+async function navigate(page, name) {
+  await openNavigation(page)
+  await page.getByRole('button', { name, exact: true }).click()
+}
+
 test('dashboard, DSA operations, search and full-list totals', async ({
   page,
 }) => {
@@ -111,10 +121,7 @@ test('dashboard, DSA operations, search and full-list totals', async ({
     page.getByRole('heading', { name: 'No matching products' }),
   ).toBeVisible()
   await expect(page.getByTestId('showing-count')).toHaveText('0 items')
-  await page
-    .getByRole('button', { name: 'Dashboard', exact: true })
-    .first()
-    .click()
+  await navigate(page, 'Dashboard')
   await expect(page.locator('tbody tr')).toHaveCount(3)
   expect(calls).toEqual(
     expect.arrayContaining([
@@ -157,6 +164,12 @@ test('create, validate, cancel, edit and confirm deletion', async ({
       .fill(value)
   await page.getByRole('button', { name: 'Save Product' }).click()
   await expect(page.getByTestId('total-products')).toHaveText('4')
+  const notice = page
+    .getByRole('status')
+    .filter({ hasText: 'Test basket added successfully.' })
+  await expect(notice).toBeVisible()
+  await notice.getByRole('button', { name: 'Dismiss notification' }).click()
+  await expect(notice).toHaveCount(0)
   await expect(page.getByTestId('low-stock')).toHaveText('3')
   await page.getByRole('button', { name: 'Edit Product: Test basket' }).click()
   await expect(page.locator('#field-id')).toBeDisabled()
@@ -205,9 +218,10 @@ test('network and failed writes never display invented success', async ({
     'Failed to save inventory',
   )
   await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.locator('.toast')).toHaveCount(0)
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await page.route('**/api/products', (route) => route.abort())
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
+  await navigate(page, 'Dashboard')
   await expect(page.getByRole('alert')).toContainText(
     'last successful snapshot',
   )
@@ -288,7 +302,7 @@ test('live name and ID search reset cleanly and preserve full inventory totals',
   await page.getByLabel('Product ID to search').fill('1.5')
   await expect(page.getByRole('alert')).toContainText('Enter a product ID')
   expect(calls).not.toContain('GET /api/products/1.5')
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
+  await navigate(page, 'Dashboard')
   await expect(page.locator('tbody tr')).toHaveCount(3)
   await expect(page.getByLabel('Product ID to search')).toHaveValue('')
 })
@@ -319,7 +333,7 @@ test('a superseded name search cannot overwrite a newer search or reset', async 
     page.getByRole('status').filter({ hasText: 'Name search results' }),
   ).toContainText('cup')
   await page.getByLabel('Product name to search').fill('notebook')
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
+  await navigate(page, 'Dashboard')
   await expect(page.locator('tbody tr')).toHaveCount(3)
   // Beyond the debounce interval, the reset must still be the active view.
   await page.waitForTimeout(450)
@@ -403,9 +417,6 @@ test('project credits, source links, documentation and mobile table guidance', a
   ])
     await expect(page.getByText(text, { exact: false })).toHaveCount(0)
   await expect(
-    page.getByRole('button', { name: 'Dashboard', exact: true }),
-  ).toBeVisible()
-  await expect(
     page.getByRole('button', { name: 'Connection', exact: true }),
   ).toHaveCount(0)
   const team = header.getByLabel('Group 12 contributors')
@@ -417,16 +428,21 @@ test('project credits, source links, documentation and mobile table guidance', a
     .getByText('Ahtisham Asghar', { exact: true })
     .boundingBox()
   expect(groupBox.y + groupBox.height).toBeLessThanOrEqual(nameBox.y)
-  const resourceBox = await page
-    .getByRole('navigation', { name: 'Project resources' })
-    .boundingBox()
+  await openNavigation(page)
+  await expect(
+    page.getByRole('button', { name: 'Dashboard', exact: true }),
+  ).toBeVisible()
+  const resources = page.getByRole('navigation', { name: 'Project resources' })
   if (testInfo.project.name === 'mobile') {
-    const mainBox = await page.getByRole('main').boundingBox()
-    expect(resourceBox.y).toBeGreaterThanOrEqual(mainBox.y + mainBox.height)
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Workspace navigation' })
+        .getByRole('navigation', { name: 'Project resources' }),
+    ).toBeVisible()
   } else {
+    const resourceBox = await resources.boundingBox()
     expect(resourceBox.y + resourceBox.height).toBeGreaterThan(950)
   }
-  const resources = page.getByRole('navigation', { name: 'Project resources' })
   await expect(resources.getByRole('link')).toHaveCount(3)
   await expect(resources.getByRole('button')).toHaveCount(0)
   for (const [label, href] of [
@@ -448,12 +464,15 @@ test('project credits, source links, documentation and mobile table guidance', a
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   }
-  if (testInfo.project.name === 'mobile')
+  if (testInfo.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Close navigation' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(
       page.getByText(
         'Scroll horizontally to see all columns and product actions.',
       ),
     ).toBeVisible()
+  }
   await page
     .getByRole('button', { name: 'Explore the project', exact: true })
     .click()
@@ -491,7 +510,7 @@ test('zero stock, precise prices and sort announcements survive stock-watch edit
   await fixture(page)
   await page.goto('./')
   await expect(page.getByTestId('total-products')).toHaveText('3')
-  await page.getByRole('button', { name: 'Stock watch', exact: true }).click()
+  await navigate(page, 'Stock watch')
   await expect(page.locator('tbody tr')).toHaveCount(2)
   await expect(page.getByTestId('showing-count')).toHaveText('2 items')
   await page.getByRole('button', { name: 'Edit Product: Ceramic cup' }).click()
@@ -609,4 +628,122 @@ test('retry repeats a failed sort or name query while labeling the previous snap
   await expect(page.locator('tbody tr')).toHaveCount(1)
   await expect(page.locator('tbody')).toContainText('Ceramic cup')
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('navigation supports pinning, keyboard focus and touch dismissal', async ({
+  page,
+  isMobile,
+}) => {
+  await fixture(page)
+  await page.goto('./')
+  await expect(page.getByTestId('total-products')).toHaveText('3')
+
+  if (isMobile) {
+    const menu = page.getByRole('button', { name: 'Open navigation' })
+    const drawer = page.getByRole('dialog', { name: 'Workspace navigation' })
+    await expect(
+      page.getByRole('button', { name: 'Dashboard', exact: true }),
+    ).toHaveCount(0)
+    await menu.click()
+    await expect(
+      drawer.getByRole('button', { name: 'Close navigation' }),
+    ).toBeFocused()
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe(
+      'hidden',
+    )
+    await page.keyboard.press('Tab')
+    expect(
+      await drawer.evaluate((element) =>
+        element.contains(document.activeElement),
+      ),
+    ).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(drawer).toHaveCount(0)
+    await expect(menu).toBeFocused()
+
+    await menu.click()
+    await drawer.getByRole('button', { name: 'Stock watch' }).click()
+    await expect(drawer).toHaveCount(0)
+    await expect(page.getByTestId('showing-count')).toHaveText('2 items')
+    await menu.click()
+    await expect(
+      drawer.getByRole('button', { name: 'Stock watch' }),
+    ).toHaveAttribute('aria-current', 'page')
+    await expect(drawer).toHaveCSS('opacity', '1')
+    const box = await drawer.boundingBox()
+    await page.touchscreen.tap(box.x + box.width + 12, box.y + 100)
+    await expect(drawer).toHaveCount(0)
+
+    await menu.click()
+    await expect(drawer).toHaveCSS('opacity', '1')
+    const session = await page.context().newCDPSession(page)
+    for (const [type, x] of [
+      ['touchStart', 212],
+      ['touchMove', 146],
+      ['touchMove', 80],
+      ['touchEnd', 0],
+    ]) {
+      await session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y: 280 }],
+      })
+    }
+    await session.detach()
+    await expect(drawer).toHaveCount(0)
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe('')
+    await expect(menu).toBeFocused()
+  } else {
+    const dock = page.getByRole('complementary', {
+      name: 'Workspace navigation',
+    })
+    const header = page.getByRole('banner')
+    await expect(dock).toHaveCSS('width', '64px')
+    const initialX = (await header.boundingBox()).x
+    await dock.getByRole('button', { name: 'Dashboard' }).hover()
+    await expect(dock).toHaveCSS('width', '240px')
+    expect((await header.boundingBox()).x).toBe(initialX)
+    await page.mouse.move(700, 18)
+    await expect(dock).toHaveCSS('width', '64px')
+    await page.getByRole('link', { name: 'Skip to inventory' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(dock).toHaveAttribute('data-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(dock).toHaveAttribute('data-expanded', 'false')
+    await dock.getByRole('button', { name: 'Pin navigation' }).click()
+    await page.mouse.move(700, 18)
+    await expect(dock).toHaveCSS('width', '240px')
+    expect((await header.boundingBox()).x).toBeGreaterThan(252)
+    await page.reload()
+    await expect(
+      dock.getByRole('button', { name: 'Unpin navigation' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await dock.getByRole('button', { name: 'Unpin navigation' }).click()
+    await page.mouse.move(700, 18)
+    await expect(dock).toHaveCSS('width', '64px')
+  }
+})
+
+test('reduced motion presents settled values and keyboard-operable dialogs', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await fixture(page)
+  await page.goto('./')
+  await expect(page.getByTestId('total-stock')).toHaveText('36')
+  const add = page.getByRole('button', { name: 'Add Product', exact: true })
+  await add.focus()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Add Product' })
+  await expect(dialog).toHaveCSS('opacity', '1')
+  expect(
+    await dialog.evaluate((element) =>
+      element
+        .getAnimations()
+        .some((animation) => animation.effect.getTiming().duration > 1),
+    ),
+  ).toBe(false)
+  await expect(page.getByLabel('Product ID', { exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(add).toBeFocused()
 })
