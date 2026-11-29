@@ -181,7 +181,6 @@ main:focus {
 }
 .button,
 .icon-button,
-.text-button,
 .stat-link {
   display: inline-flex;
   align-items: center;
@@ -205,14 +204,12 @@ main:focus {
   white-space: nowrap;
 }
 .button:disabled,
-.text-button:disabled,
 .stat-link:disabled,
 .icon-button:disabled {
   opacity: 0.55;
 }
 .button:active:not(:disabled),
 .icon-button:active:not(:disabled),
-.text-button:active:not(:disabled),
 .stat-link:active:not(:disabled) {
   transform: scale(0.97);
 }
@@ -272,19 +269,9 @@ main:focus {
   background-color: #e8effa;
   color: var(--accent-ink);
 }
-.text-button {
-  padding: 0;
-  color: var(--accent-ink);
-  font-size: 13px;
-}
-.text-button:hover:not(:disabled) {
-  color: #183f93;
-}
-.text-button svg,
 .project-explore svg:last-child {
   transition: transform 180ms var(--ease);
 }
-.text-button:hover:not(:disabled) svg,
 .project-explore:hover svg:last-child {
   transform: translate(1px, -1px);
 }

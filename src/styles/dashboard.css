@@ -295,13 +295,8 @@
   }
 }
 
-.insights-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: var(--space);
-  margin-top: var(--space);
-}
 .insight-card {
+  margin-top: var(--space);
   padding: 19px 22px;
 }
 .insight-card h2 {
@@ -358,11 +353,6 @@
 }
 .health-legend span:last-child i {
   background: var(--low);
-}
-.review-card p {
-  margin: 13px 0;
-  font-size: 13px;
-  color: var(--muted);
 }
 .connection-alert {
   --material: rgb(255 249 236 / 91%);
@@ -512,8 +502,7 @@
     font-size: 10px;
     gap: 3px;
   }
-  .stats-grid,
-  .insights-grid {
+  .stats-grid {
     gap: 11px;
   }
   .stat-card {
@@ -543,9 +532,6 @@
   .stat-top .stat-link {
     width: 24px;
     height: 28px;
-  }
-  .insights-grid {
-    grid-template-columns: 1fr;
   }
   .insight-card {
     padding: 17px;
