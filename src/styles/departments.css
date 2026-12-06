@@ -135,3 +135,31 @@
   font: inherit;
   font-size: 12.5px;
 }
+.shipment-items-editor {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.shipment-items-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.shipment-item-row {
+  display: grid;
+  grid-template-columns: 1fr 84px 84px auto;
+  gap: 8px;
+  align-items: center;
+}
+.shipment-item-row select,
+.shipment-item-row input {
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #c9d6e8;
+  background: rgb(255 255 255 / 88%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}

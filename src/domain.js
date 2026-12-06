@@ -106,3 +106,74 @@ export function settingsPayload(values) {
     lowStockAlertsEnabled: Boolean(values.lowStockAlertsEnabled),
   }
 }
+
+export function validateSku(values) {
+  const errors = {}
+  const productId = Number(values.productId)
+  if (
+    String(values.productId ?? '').trim() === '' ||
+    !Number.isInteger(productId) ||
+    productId < 0 ||
+    productId > MAX_INTEGER
+  ) {
+    errors.productId = 'Select a product.'
+  }
+  if (!String(values.skuCode ?? '').trim()) {
+    errors.skuCode = 'Enter a SKU code.'
+  }
+  const units = Number(values.unitsPerPack ?? 1)
+  if (!Number.isInteger(units) || units <= 0 || units > MAX_INTEGER) {
+    errors.unitsPerPack = 'Units per pack must be a positive whole number.'
+  }
+  return errors
+}
+
+export function skuPayload(values) {
+  const supplierRaw = String(values.supplierId ?? '').trim()
+  return {
+    productId: Number(values.productId),
+    supplierId: supplierRaw ? Number(supplierRaw) : null,
+    skuCode: String(values.skuCode ?? '').trim(),
+    barcodeValue: String(values.barcodeValue ?? '').trim(),
+    unitLabel: String(values.unitLabel ?? 'unit').trim() || 'unit',
+    unitsPerPack: Number(values.unitsPerPack || 1),
+  }
+}
+
+export function validateReceiveQty(value) {
+  const n = Number(value)
+  if (
+    String(value ?? '').trim() === '' ||
+    !Number.isInteger(n) ||
+    n <= 0 ||
+    n > MAX_INTEGER
+  ) {
+    return 'Enter a whole number greater than 0.'
+  }
+  return ''
+}
+
+export function validateVerification({ approvedQty, rejectedQty, discrepantQty }, unverifiedAvailable) {
+  const approved = Number(approvedQty || 0)
+  const rejected = Number(rejectedQty || 0)
+  const discrepant = Number(discrepantQty || 0)
+  for (const [key, val] of [
+    ['approvedQty', approved],
+    ['rejectedQty', rejected],
+    ['discrepantQty', discrepant],
+  ]) {
+    if (!Number.isInteger(val) || val < 0 || val > MAX_INTEGER) {
+      return { [key]: 'Enter a non-negative whole number.' }
+    }
+  }
+  const total = approved + rejected + discrepant
+  if (total <= 0) {
+    return { form: 'Verify at least 1 unit (approved, rejected, or discrepant).' }
+  }
+  if (total > unverifiedAvailable) {
+    return {
+      form: `Total verified (${total}) exceeds unverified received units (${unverifiedAvailable}).`,
+    }
+  }
+  return {}
+}

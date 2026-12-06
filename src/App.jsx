@@ -23,7 +23,10 @@ import ActivityHistoryPage from './pages/ActivityHistoryPage.jsx'
 import DepartmentView from './pages/DepartmentView.jsx'
 import InventoryWorkspacePage from './pages/InventoryWorkspacePage.jsx'
 import ProductsSuppliersPage from './pages/ProductsSuppliersPage.jsx'
+import ReceivingDepartmentPage from './pages/ReceivingDepartmentPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
+import ShipmentsPage from './pages/ShipmentsPage.jsx'
+import VerificationDepartmentPage from './pages/VerificationDepartmentPage.jsx'
 
 const base = resolveBase(import.meta.env.VITE_API_BASE_URL, import.meta.env.DEV)
 const api = createApi(base)
@@ -34,6 +37,7 @@ export default function App() {
     parseSectionFromHash(window.location.hash),
   )
   const sectionRef = useRef(section)
+  const [pendingReceives, setPendingReceives] = useState({})
   const [notice, setNotice] = useState(null)
   const [help, setHelp] = useState(false)
   const [documentation, setDocumentation] = useState(false)
@@ -182,6 +186,25 @@ export default function App() {
             />
           ) : section === 'catalog' ? (
             <ProductsSuppliersPage
+              api={api}
+              workspace={workspace}
+              onNotice={setNotice}
+            />
+          ) : section === 'shipments' ? (
+            <ShipmentsPage
+              api={api}
+              workspace={workspace}
+              onNotice={setNotice}
+            />
+          ) : section === 'receiving' ? (
+            <ReceivingDepartmentPage
+              api={api}
+              onNotice={setNotice}
+              pendingReceives={pendingReceives}
+              onPendingReceivesChange={setPendingReceives}
+            />
+          ) : section === 'verification' ? (
+            <VerificationDepartmentPage
               api={api}
               workspace={workspace}
               onNotice={setNotice}

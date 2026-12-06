@@ -222,5 +222,79 @@ export function createApi(base, fetcher = globalThis.fetch) {
         return data
       },
     },
+    skus: {
+      list: async (productId = null, signal) => {
+        const query =
+          productId != null ? `?productId=${encodeURIComponent(productId)}` : ''
+        const data = await request(`/skus${query}`, { signal })
+        if (!Array.isArray(data.skus))
+          throw new ApiError('The API returned an invalid SKU list.')
+        return data.skus
+      },
+      create: async (sku) =>
+        parseJsonResponse(
+          await request('/skus', { method: 'POST', body: sku }),
+        ),
+    },
+    shipments: {
+      list: async (status = '', signal) => {
+        const query = status.trim()
+          ? `?status=${encodeURIComponent(status.trim())}`
+          : ''
+        const data = await request(`/shipments${query}`, { signal })
+        if (!Array.isArray(data.shipments))
+          throw new ApiError('The API returned an invalid shipment list.')
+        return data.shipments
+      },
+      get: async (id, signal) => request(`/shipments/${id}`, { signal }),
+      create: async (shipment) =>
+        parseJsonResponse(
+          await request('/shipments', { method: 'POST', body: shipment }),
+        ),
+      cancel: async (id) =>
+        parseJsonResponse(
+          await request(`/shipments/${id}/cancel`, { method: 'POST' }),
+        ),
+    },
+    receiving: {
+      queue: async (signal) => {
+        const data = await request('/receiving/queue', { signal })
+        if (!Array.isArray(data.cartons))
+          throw new ApiError('The API returned an invalid receiving queue.')
+        return data.cartons
+      },
+      receive: async (cartonUid, payload) =>
+        parseJsonResponse(
+          await request(`/cartons/${encodeURIComponent(cartonUid)}/receive`, {
+            method: 'POST',
+            body: payload,
+          }),
+        ),
+    },
+    verification: {
+      queue: async (signal) => {
+        const data = await request('/verification/queue', { signal })
+        if (!Array.isArray(data.cartons))
+          throw new ApiError('The API returned an invalid verification queue.')
+        return data.cartons
+      },
+      verify: async (cartonUid, payload) =>
+        parseJsonResponse(
+          await request(`/cartons/${encodeURIComponent(cartonUid)}/verify`, {
+            method: 'POST',
+            body: payload,
+          }),
+        ),
+    },
+    movements: {
+      list: async ({ productId = null, limit = 50 } = {}, signal) => {
+        const params = new URLSearchParams({ limit: String(limit) })
+        if (productId != null) params.set('productId', String(productId))
+        const data = await request(`/movements?${params.toString()}`, { signal })
+        if (!Array.isArray(data.movements))
+          throw new ApiError('The API returned an invalid movements list.')
+        return data.movements
+      },
+    },
   }
 }

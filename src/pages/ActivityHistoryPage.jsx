@@ -112,6 +112,9 @@ export default function ActivityHistoryPage({ api }) {
             >
               <option value="">All entities</option>
               <option value="supplier">Supplier</option>
+              <option value="sku">SKU</option>
+              <option value="shipment">Shipment</option>
+              <option value="shipment_carton">Carton</option>
               <option value="settings">Settings</option>
             </select>
           </div>

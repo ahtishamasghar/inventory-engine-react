@@ -19,6 +19,7 @@ import Dialog from '../components/Dialog.jsx'
 import InventoryToolbar from '../components/InventoryToolbar.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import ProductTable from '../components/ProductTable.jsx'
+import SkuForm from '../components/SkuForm.jsx'
 import SupplierForm from '../components/SupplierForm.jsx'
 
 export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
@@ -30,7 +31,12 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
   const [deletingSupplier, setDeletingSupplier] = useState(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [skus, setSkus] = useState(null)
+  const [loadingSkus, setLoadingSkus] = useState(true)
+  const [skuError, setSkuError] = useState('')
+  const [skuEditor, setSkuEditor] = useState(false)
   const requestRef = useRef(null)
+  const skuRequestRef = useRef(null)
 
   const loadSuppliers = useCallback(async () => {
     requestRef.current?.abort()
@@ -48,10 +54,37 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
     }
   }, [api])
 
+  const loadSkus = useCallback(async () => {
+    skuRequestRef.current?.abort()
+    const controller = new AbortController()
+    skuRequestRef.current = controller
+    setLoadingSkus(true)
+    setSkuError('')
+    try {
+      const list = await api.skus.list(null, controller.signal)
+      if (!controller.signal.aborted) setSkus(list)
+    } catch (err) {
+      if (!controller.signal.aborted) setSkuError(err.message)
+    } finally {
+      if (!controller.signal.aborted) setLoadingSkus(false)
+    }
+  }, [api])
+
   useEffect(() => {
     loadSuppliers()
-    return () => requestRef.current?.abort()
-  }, [loadSuppliers])
+    loadSkus()
+    return () => {
+      requestRef.current?.abort()
+      skuRequestRef.current?.abort()
+    }
+  }, [loadSuppliers, loadSkus])
+
+  async function saveSku(payload) {
+    const created = await api.skus.create(payload)
+    setSkuEditor(false)
+    onNotice({ message: `SKU ${created.skuCode} added successfully.` })
+    await loadSkus()
+  }
 
   async function saveSupplier(payload, editing) {
     const saved = await api.suppliers.save(payload, editing)
@@ -162,7 +195,11 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
             </span>
             <div>
               <h2 id="catalog-section-heading">
-                {tab === 'suppliers' ? 'Suppliers Directory' : 'Product Catalog'}
+                {tab === 'suppliers'
+                  ? 'Suppliers Directory'
+                  : tab === 'skus'
+                    ? 'Product SKUs'
+                    : 'Product Catalog'}
               </h2>
               <p className="showing-summary">
                 {tab === 'suppliers'
@@ -171,11 +208,17 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
                     : suppliers === null
                       ? '— suppliers'
                       : `${number(suppliers.length)} ${suppliers.length === 1 ? 'supplier' : 'suppliers'}`
-                  : loading
-                    ? 'Updating…'
-                    : all === null
-                      ? '— items'
-                      : `${number(rows.length)} ${rows.length === 1 ? 'item' : 'items'}`}
+                  : tab === 'skus'
+                    ? loadingSkus
+                      ? 'Updating…'
+                      : skus === null
+                        ? '— SKUs'
+                        : `${number(skus.length)} ${skus.length === 1 ? 'SKU' : 'SKUs'}`
+                    : loading
+                      ? 'Updating…'
+                      : all === null
+                        ? '— items'
+                        : `${number(rows.length)} ${rows.length === 1 ? 'item' : 'items'}`}
               </p>
             </div>
           </div>
@@ -189,6 +232,15 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
                 onClick={() => setTab('suppliers')}
               >
                 Suppliers
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'skus'}
+                className={`button small ${tab === 'skus' ? 'primary' : 'secondary'}`}
+                onClick={() => setTab('skus')}
+              >
+                SKUs
               </button>
               <button
                 type="button"
@@ -208,6 +260,16 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
               >
                 <Plus size={17} />
                 Add Supplier
+              </button>
+            ) : tab === 'skus' ? (
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => setSkuEditor(true)}
+                disabled={!all?.length}
+              >
+                <Plus size={17} />
+                Add SKU
               </button>
             ) : (
               <button
@@ -313,6 +375,69 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
               </div>
             )}
           </>
+        ) : tab === 'skus' ? (
+          <>
+            {skuError && (
+              <p className="inline-error" role="alert">
+                {skuError}
+              </p>
+            )}
+            {loadingSkus && skus === null ? (
+              <div className="loading-state" role="status">
+                <h3>Loading SKUs</h3>
+                <p>Fetching supplier SKU mappings from SQLite.</p>
+              </div>
+            ) : skus && skus.length > 0 ? (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">SKU Code</th>
+                      <th scope="col">Product</th>
+                      <th scope="col">Supplier</th>
+                      <th scope="col">Unit / Pack</th>
+                      <th scope="col">Barcode</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {skus.map((sku) => {
+                      const prod = (all || []).find((p) => p.id === sku.productId)
+                      const sup = (suppliers || []).find((s) => s.id === sku.supplierId)
+                      return (
+                        <tr key={sku.id}>
+                          <td>
+                            <code>{sku.skuCode}</code>
+                          </td>
+                          <td>
+                            {prod ? prod.name : `Product #${sku.productId}`}
+                          </td>
+                          <td>{sup ? sup.name : 'Any / Warehouse'}</td>
+                          <td>
+                            {sku.unitsPerPack} × {sku.unitLabel}
+                          </td>
+                          <td>{sku.barcodeValue || '—'}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="empty-state">
+                <h3>No SKUs registered yet</h3>
+                <p>Register a SKU mapped to a product before creating shipments.</p>
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={() => setSkuEditor(true)}
+                  disabled={!all?.length}
+                >
+                  <Plus size={16} />
+                  Add SKU
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <>
             <InventoryToolbar
@@ -357,6 +482,15 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
           supplier={supplierEditor.supplier}
           onClose={() => setSupplierEditor(null)}
           onSave={saveSupplier}
+        />
+      )}
+
+      {skuEditor && (
+        <SkuForm
+          products={all || []}
+          suppliers={suppliers || []}
+          onClose={() => setSkuEditor(false)}
+          onSave={saveSku}
         />
       )}
 

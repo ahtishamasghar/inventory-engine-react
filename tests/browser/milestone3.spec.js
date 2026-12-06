@@ -60,6 +60,9 @@ function setupFixtures(page) {
         },
       }),
     ),
+    page.route('**/api/skus**', (route) =>
+      route.fulfill({ json: { skus: [] } }),
+    ),
     page.route('**/api/suppliers**', (route) => {
       const req = route.request()
       const method = req.method()

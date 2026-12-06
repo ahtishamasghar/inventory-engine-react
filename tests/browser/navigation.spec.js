@@ -47,6 +47,18 @@ async function mockInventoryApi(page) {
         },
       }),
     ),
+    page.route('**/api/skus**', (route) =>
+      route.fulfill({ json: { skus: [] } }),
+    ),
+    page.route('**/api/shipments**', (route) =>
+      route.fulfill({ json: { shipments: [] } }),
+    ),
+    page.route('**/api/receiving/queue**', (route) =>
+      route.fulfill({ json: { cartons: [] } }),
+    ),
+    page.route('**/api/verification/queue**', (route) =>
+      route.fulfill({ json: { cartons: [] } }),
+    ),
   ])
 }
 
