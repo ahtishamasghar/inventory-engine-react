@@ -296,5 +296,125 @@ export function createApi(base, fetcher = globalThis.fetch) {
         return data.movements
       },
     },
+    analytics: {
+      overview: async ({ lowLimit = 10, priceLimit = 10 } = {}, signal) => {
+        const params = new URLSearchParams({
+          lowLimit: String(lowLimit),
+          priceLimit: String(priceLimit),
+        })
+        const data = await request(`/analytics/overview?${params.toString()}`, {
+          signal,
+        })
+        if (
+          !data?.summary ||
+          !Array.isArray(data.byCategory) ||
+          !Array.isArray(data.lowestStockProducts) ||
+          !Array.isArray(data.highestUnitPriceProducts)
+        ) {
+          throw new ApiError('The API returned an invalid overview report.')
+        }
+        return data
+      },
+      suppliers: async ({ from = '', to = '' } = {}, signal) => {
+        const params = new URLSearchParams()
+        if (from.trim()) params.set('from', from.trim())
+        if (to.trim()) params.set('to', to.trim())
+        const qs = params.toString()
+        const data = await request(`/analytics/suppliers${qs ? `?${qs}` : ''}`, {
+          signal,
+        })
+        if (!Array.isArray(data?.suppliers)) {
+          throw new ApiError('The API returned an invalid supplier report.')
+        }
+        return data
+      },
+      shipments: async ({ from = '', to = '' } = {}, signal) => {
+        const params = new URLSearchParams()
+        if (from.trim()) params.set('from', from.trim())
+        if (to.trim()) params.set('to', to.trim())
+        const qs = params.toString()
+        const data = await request(`/analytics/shipments${qs ? `?${qs}` : ''}`, {
+          signal,
+        })
+        if (
+          !data?.summary ||
+          !Array.isArray(data.byStatus) ||
+          !Array.isArray(data.trends)
+        ) {
+          throw new ApiError('The API returned an invalid shipment report.')
+        }
+        return data
+      },
+      movements: async (
+        {
+          productId = '',
+          movementType = '',
+          from = '',
+          to = '',
+          page = 1,
+          limit = 15,
+        } = {},
+        signal,
+      ) => {
+        const params = new URLSearchParams({
+          page: String(page),
+          limit: String(limit),
+        })
+        if (String(productId).trim())
+          params.set('productId', String(productId).trim())
+        if (movementType.trim())
+          params.set('movementType', movementType.trim())
+        if (from.trim()) params.set('from', from.trim())
+        if (to.trim()) params.set('to', to.trim())
+        const data = await request(
+          `/analytics/movements?${params.toString()}`,
+          { signal },
+        )
+        if (
+          !data?.summary ||
+          !Array.isArray(data.byType) ||
+          !Array.isArray(data.movements) ||
+          !data.pagination
+        ) {
+          throw new ApiError('The API returned an invalid movement report.')
+        }
+        return data
+      },
+      verification: async ({ from = '', to = '' } = {}, signal) => {
+        const params = new URLSearchParams()
+        if (from.trim()) params.set('from', from.trim())
+        if (to.trim()) params.set('to', to.trim())
+        const qs = params.toString()
+        const data = await request(
+          `/analytics/verification${qs ? `?${qs}` : ''}`,
+          { signal },
+        )
+        if (
+          !data?.summary ||
+          !Array.isArray(data.byStatus) ||
+          !Array.isArray(data.snapshotByLatestUpdate)
+        ) {
+          throw new ApiError('The API returned an invalid verification report.')
+        }
+        return data
+      },
+      activity: async ({ from = '', to = '' } = {}, signal) => {
+        const params = new URLSearchParams()
+        if (from.trim()) params.set('from', from.trim())
+        if (to.trim()) params.set('to', to.trim())
+        const qs = params.toString()
+        const data = await request(`/analytics/activity${qs ? `?${qs}` : ''}`, {
+          signal,
+        })
+        if (
+          !Array.isArray(data?.byDepartment) ||
+          !Array.isArray(data.byAction) ||
+          !Array.isArray(data.trends)
+        ) {
+          throw new ApiError('The API returned an invalid activity report.')
+        }
+        return data
+      },
+    },
   }
 }

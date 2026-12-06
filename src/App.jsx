@@ -24,6 +24,7 @@ import DepartmentView from './pages/DepartmentView.jsx'
 import InventoryWorkspacePage from './pages/InventoryWorkspacePage.jsx'
 import ProductsSuppliersPage from './pages/ProductsSuppliersPage.jsx'
 import ReceivingDepartmentPage from './pages/ReceivingDepartmentPage.jsx'
+import ReportsAnalyticsPage from './pages/ReportsAnalyticsPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import ShipmentsPage from './pages/ShipmentsPage.jsx'
 import VerificationDepartmentPage from './pages/VerificationDepartmentPage.jsx'
@@ -213,6 +214,8 @@ export default function App() {
             <SettingsPage api={api} onNotice={setNotice} />
           ) : section === 'activity' ? (
             <ActivityHistoryPage api={api} />
+          ) : section === 'reports' ? (
+            <ReportsAnalyticsPage api={api} />
           ) : (
             <DepartmentView
               section={section}

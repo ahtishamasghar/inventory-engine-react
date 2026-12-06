@@ -59,6 +59,77 @@ async function mockInventoryApi(page) {
     page.route('**/api/verification/queue**', (route) =>
       route.fulfill({ json: { cartons: [] } }),
     ),
+    page.route('**/api/analytics/overview**', (route) =>
+      route.fulfill({
+        json: {
+          summary: {
+            totalProducts: 0,
+            totalAvailableStock: 0,
+            lowStockCount: 0,
+            outOfStockCount: 0,
+            catalogValuation: 0,
+            currencyLabel: '',
+          },
+          byCategory: [],
+          lowestStockProducts: [],
+          highestUnitPriceProducts: [],
+        },
+      }),
+    ),
+    page.route('**/api/analytics/suppliers**', (route) =>
+      route.fulfill({ json: { suppliers: [] } }),
+    ),
+    page.route('**/api/analytics/shipments**', (route) =>
+      route.fulfill({
+        json: {
+          summary: {
+            totalShipments: 0,
+            cancelledCount: 0,
+            expectedQty: 0,
+            receivedQty: 0,
+            approvedQty: 0,
+            rejectedQty: 0,
+            discrepantQty: 0,
+          },
+          byStatus: [],
+          trends: [],
+        },
+      }),
+    ),
+    page.route('**/api/analytics/movements**', (route) =>
+      route.fulfill({
+        json: {
+          summary: { totalIncreases: 0, totalDecreases: 0, netDelta: 0 },
+          byType: [],
+          movements: [],
+          pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+        },
+      }),
+    ),
+    page.route('**/api/analytics/verification**', (route) =>
+      route.fulfill({
+        json: {
+          summary: {
+            approvedQty: 0,
+            rejectedQty: 0,
+            discrepantQty: 0,
+            pendingVerificationUnits: 0,
+          },
+          byStatus: [],
+          snapshotByLatestUpdate: [],
+        },
+      }),
+    ),
+    page.route('**/api/analytics/activity**', (route) =>
+      route.fulfill({
+        json: {
+          totalEvents: 0,
+          byDepartment: [],
+          byAction: [],
+          trends: [],
+        },
+      }),
+    ),
   ])
 }
 

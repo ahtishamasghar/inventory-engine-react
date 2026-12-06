@@ -8,6 +8,33 @@ export const price = (value) =>
     maximumFractionDigits: 20,
   }).format(value)
 
+export function formatValuation(amount, currencyLabel = '') {
+  const formatted = price(Number.isFinite(Number(amount)) ? Number(amount) : 0)
+  const label = String(currencyLabel ?? '').trim()
+  return label ? `${label} ${formatted}` : formatted
+}
+
+export function formatPercent(rate) {
+  if (rate == null || !Number.isFinite(Number(rate))) return '—'
+  return `${Math.round(Number(rate) * 1000) / 10}%`
+}
+
+export function validateAnalyticsDateRange(fromDate, toDate) {
+  const isoPattern = /^\d{4}-\d{2}-\d{2}$/
+  const from = String(fromDate ?? '').trim()
+  const to = String(toDate ?? '').trim()
+  if (from && !isoPattern.test(from)) {
+    return 'From date must use YYYY-MM-DD format.'
+  }
+  if (to && !isoPattern.test(to)) {
+    return 'To date must use YYYY-MM-DD format.'
+  }
+  if (from && to && from > to) {
+    return 'From date must not be after To date.'
+  }
+  return ''
+}
+
 export function validateProduct(values) {
   const errors = {}
   for (const field of ['id', 'quantity', 'minStock']) {
