@@ -1,30 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, m } from 'motion/react'
-import {
-  Box,
-  LayoutDashboard,
-  PackageSearch,
-  Pin,
-  PinOff,
-  X,
-} from 'lucide-react'
+import { Box, Pin, PinOff, X } from 'lucide-react'
 import { useMotionTiming } from '../motion.js'
+import { NAV_GROUPS } from '../navigation.js'
 import ModalSurface from './ModalSurface.jsx'
 import ProjectResources from './ProjectResources.jsx'
 
-const destinations = [
-  { label: 'Dashboard', icon: LayoutDashboard, view: 'all' },
-  { label: 'Stock watch', icon: PackageSearch, view: 'low' },
-]
 const pinKey = 'stockroom.navigation.pinned'
 
 function Brand({ onHome }) {
   return (
     <a
       className="brand"
-      href="#main"
+      href="#dashboard"
       aria-label="StockRoom home"
-      onClick={onHome}
+      onClick={(event) => {
+        event.preventDefault()
+        onHome()
+      }}
     >
       <span className="brand-symbol">
         <Box size={24} strokeWidth={1.7} />
@@ -34,47 +27,51 @@ function Brand({ onHome }) {
   )
 }
 
-function NavigationItems({ view, lowCount, onNavigate, group }) {
+function NavigationItems({ section, lowCount, onNavigate, group }) {
   const timing = useMotionTiming()
   return (
     <LayoutGroup id={group}>
       <nav className="destinations" aria-label="Main navigation">
-        <span className="dock-section-label">Workspace</span>
-        {destinations.map(({ label, icon: Icon, view: target }) => {
-          const active = target === 'low' ? view === 'low' : view !== 'low'
-          return (
-            <button
-              type="button"
-              key={target}
-              aria-label={label}
-              aria-current={active ? 'page' : undefined}
-              data-tip={label}
-              title={label}
-              className={`nav-item${active ? ' active' : ''}`}
-              onClick={() => onNavigate(target)}
-            >
-              {active && (
-                <m.span
-                  aria-hidden="true"
-                  className="nav-indicator"
-                  layoutId="destination"
-                  transition={timing.dock}
-                />
-              )}
-              <Icon size={20} />
-              <span className="dock-label">{label}</span>
-              {target === 'low' && lowCount != null && (
-                <span className="nav-trailing nav-count">{lowCount}</span>
-              )}
-            </button>
-          )
-        })}
+        {NAV_GROUPS.map((navGroup) => (
+          <div className="dock-group" key={navGroup.id}>
+            <span className="dock-section-label">{navGroup.label}</span>
+            {navGroup.items.map(({ id, label, icon: Icon }) => {
+              const active = section === id
+              return (
+                <button
+                  type="button"
+                  key={id}
+                  aria-label={label}
+                  aria-current={active ? 'page' : undefined}
+                  data-tip={label}
+                  title={label}
+                  className={`nav-item${active ? ' active' : ''}`}
+                  onClick={() => onNavigate(id)}
+                >
+                  {active && (
+                    <m.span
+                      aria-hidden="true"
+                      className="nav-indicator"
+                      layoutId="destination"
+                      transition={timing.dock}
+                    />
+                  )}
+                  <Icon size={18} />
+                  <span className="dock-label">{label}</span>
+                  {id === 'low' && lowCount != null && (
+                    <span className="nav-trailing nav-count">{lowCount}</span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </nav>
     </LayoutGroup>
   )
 }
 
-function Drawer({ view, lowCount, onClose, onNavigate }) {
+function Drawer({ section, lowCount, onClose, onNavigate }) {
   const start = useRef(null)
   useEffect(() => {
     const media = window.matchMedia('(min-width: 761px)')
@@ -112,7 +109,7 @@ function Drawer({ view, lowCount, onClose, onNavigate }) {
       }}
     >
       <div className="drawer-head">
-        <Brand onHome={() => choose('all')} />
+        <Brand onHome={() => choose('dashboard')} />
         <button
           className="icon-button"
           aria-label="Close navigation"
@@ -123,7 +120,7 @@ function Drawer({ view, lowCount, onClose, onNavigate }) {
         </button>
       </div>
       <NavigationItems
-        view={view}
+        section={section}
         lowCount={lowCount}
         onNavigate={choose}
         group="drawer"
@@ -134,7 +131,7 @@ function Drawer({ view, lowCount, onClose, onNavigate }) {
 }
 
 export default function Navigation({
-  view,
+  section,
   lowCount,
   onNavigate,
   mobileOpen,
@@ -224,10 +221,10 @@ export default function Navigation({
         }}
       >
         <div className="sidebar-brand">
-          <Brand onHome={() => onNavigate('all')} />
+          <Brand onHome={() => onNavigate('dashboard')} />
         </div>
         <NavigationItems
-          view={view}
+          section={section}
           lowCount={lowCount}
           onNavigate={onNavigate}
           group="dock"
@@ -253,7 +250,7 @@ export default function Navigation({
         {mobileOpen && (
           <Drawer
             key="navigation"
-            view={view}
+            section={section}
             lowCount={lowCount}
             onNavigate={onNavigate}
             onClose={onCloseMobile}

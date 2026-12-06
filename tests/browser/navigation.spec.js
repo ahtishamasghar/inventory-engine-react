@@ -1,0 +1,118 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { NAV_GROUPS } from '../../src/navigation.js'
+
+const sampleProducts = [
+  {
+    id: 11,
+    name: 'Field notebook',
+    category: 'Stationery',
+    price: 12.5,
+    quantity: 24,
+    minStock: 8,
+  },
+  {
+    id: 4,
+    name: 'Ceramic cup',
+    category: 'Home',
+    price: 18,
+    quantity: 2,
+    minStock: 5,
+  },
+]
+
+async function mockInventoryApi(page) {
+  await Promise.all([
+    page.route('**/api/products**', (route) =>
+      route.fulfill({ json: { products: sampleProducts } }),
+    ),
+    page.route('**/api/suppliers**', (route) =>
+      route.fulfill({ json: { suppliers: [] } }),
+    ),
+    page.route('**/api/settings**', (route) =>
+      route.fulfill({
+        json: {
+          workspaceName: 'StockRoom',
+          currencyLabel: '',
+          defaultMinStock: 5,
+          lowStockAlertsEnabled: true,
+        },
+      }),
+    ),
+    page.route('**/api/activity**', (route) =>
+      route.fulfill({
+        json: {
+          activity: [],
+          pagination: { page: 1, limit: 15, total: 0, totalPages: 0 },
+        },
+      }),
+    ),
+  ])
+}
+
+async function openNavigation(page) {
+  const menu = page.getByRole('button', { name: 'Open navigation' })
+  if (await menu.isVisible()) await menu.click()
+}
+
+test('all 11 navigation sections, hash sync, refresh, back/forward and accessibility work', async ({
+  page,
+}) => {
+  await mockInventoryApi(page)
+  const pageErrors = []
+  const consoleErrors = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text())
+  })
+
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
+
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      await openNavigation(page)
+      await page
+        .getByRole('navigation', { name: 'Main navigation' })
+        .getByRole('button', { name: item.label, exact: true })
+        .click()
+      await expect(page).toHaveURL(new RegExp(`#${item.hash}$`))
+      await expect(
+        page.getByRole('heading', { name: item.label, exact: true }),
+      ).toBeVisible()
+      await expect(page.locator('.breadcrumb')).toContainText(group.label)
+      await expect(page.locator('.breadcrumb')).toContainText(item.label)
+    }
+  }
+
+  // Browser back & forward navigation
+  await page.goBack()
+  await expect(page).toHaveURL(/#activity$/)
+  await expect(
+    page.getByRole('heading', { name: 'Activity History', exact: true }),
+  ).toBeVisible()
+  await page.goForward()
+  await expect(page).toHaveURL(/#settings$/)
+  await expect(
+    page.getByRole('heading', { name: 'Settings', exact: true }),
+  ).toBeVisible()
+
+  // Direct hash access & reload
+  await page.goto('./#receiving')
+  await expect(
+    page.getByRole('heading', { name: 'Receiving', exact: true }),
+  ).toBeVisible()
+  await page.reload()
+  await expect(
+    page.getByRole('heading', { name: 'Receiving', exact: true }),
+  ).toBeVisible()
+
+  // Accessibility check on department scaffold page
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze()
+  expect(results.violations).toEqual([])
+
+  expect(pageErrors).toEqual([])
+  expect(consoleErrors).toEqual([])
+})

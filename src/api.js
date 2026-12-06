@@ -56,6 +56,54 @@ export function assertProduct(product) {
   return product
 }
 
+export function assertSupplier(supplier) {
+  if (
+    !supplier ||
+    !Number.isInteger(supplier.id) ||
+    supplier.id <= 0 ||
+    typeof supplier.name !== 'string' ||
+    !supplier.name.trim() ||
+    typeof supplier.contactName !== 'string' ||
+    typeof supplier.email !== 'string' ||
+    typeof supplier.phone !== 'string' ||
+    !Number.isInteger(supplier.leadTimeDays) ||
+    supplier.leadTimeDays < 0 ||
+    supplier.leadTimeDays > MAX_INTEGER
+  ) {
+    throw new ApiError(
+      'The API returned an invalid supplier. Check the backend response format.',
+    )
+  }
+  return supplier
+}
+
+export function assertSettings(settings) {
+  if (
+    !settings ||
+    typeof settings.workspaceName !== 'string' ||
+    typeof settings.currencyLabel !== 'string' ||
+    !Number.isInteger(settings.defaultMinStock) ||
+    settings.defaultMinStock < 0 ||
+    settings.defaultMinStock > MAX_INTEGER ||
+    typeof settings.lowStockAlertsEnabled !== 'boolean'
+  ) {
+    throw new ApiError(
+      'The API returned invalid workspace settings. Check the backend response format.',
+    )
+  }
+  return settings
+}
+
+function parseJsonResponse(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new ApiError(
+      'The API did not return JSON. Verify that the API base URL includes /api.',
+    )
+  }
+}
+
 export function createApi(base, fetcher = globalThis.fetch) {
   async function request(path, { method = 'GET', body, signal } = {}) {
     if (!base)
@@ -86,13 +134,7 @@ export function createApi(base, fetcher = globalThis.fetch) {
         )
       }
       if (method !== 'GET') return text
-      try {
-        return JSON.parse(text)
-      } catch {
-        throw new ApiError(
-          'The API did not return JSON. Verify that the API base URL includes /api.',
-        )
-      }
+      return parseJsonResponse(text)
     } catch (error) {
       if (signal?.aborted)
         throw new DOMException('Request cancelled', 'AbortError')
@@ -133,5 +175,52 @@ export function createApi(base, fetcher = globalThis.fetch) {
         body: product,
       }),
     remove: (id) => request(`/products/${id}`, { method: 'DELETE' }),
+    suppliers: {
+      list: async (signal) => {
+        const data = await request('/suppliers', { signal })
+        if (!Array.isArray(data.suppliers))
+          throw new ApiError('The API returned an invalid supplier list.')
+        return data.suppliers.map(assertSupplier)
+      },
+      get: async (id, signal) =>
+        assertSupplier(await request(`/suppliers/${id}`, { signal })),
+      save: async (supplier, editing) => {
+        const text = await request(
+          `/suppliers${editing ? `/${supplier.id}` : ''}`,
+          {
+            method: editing ? 'PUT' : 'POST',
+            body: supplier,
+          },
+        )
+        return assertSupplier(parseJsonResponse(text))
+      },
+      remove: (id) => request(`/suppliers/${id}`, { method: 'DELETE' }),
+    },
+    settings: {
+      get: async (signal) =>
+        assertSettings(await request('/settings', { signal })),
+      update: async (patch) => {
+        const text = await request('/settings', { method: 'PUT', body: patch })
+        return assertSettings(parseJsonResponse(text))
+      },
+    },
+    activity: {
+      list: async (
+        { page = 1, limit = 25, department = '', action = '', entityType = '' } = {},
+        signal,
+      ) => {
+        const params = new URLSearchParams({
+          page: String(page),
+          limit: String(limit),
+        })
+        if (department.trim()) params.set('department', department.trim())
+        if (action.trim()) params.set('action', action.trim())
+        if (entityType.trim()) params.set('entity_type', entityType.trim())
+        const data = await request(`/activity?${params.toString()}`, { signal })
+        if (!Array.isArray(data.activity) || !data.pagination)
+          throw new ApiError('The API returned an invalid activity response.')
+        return data
+      },
+    },
   }
 }

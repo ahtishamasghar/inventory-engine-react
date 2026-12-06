@@ -1,0 +1,137 @@
+.page-heading-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.department-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 99px;
+  border: 1px solid #c3d5f4;
+  background: rgb(220 232 253 / 68%);
+  color: #2859bf;
+  font-size: 11px;
+  font-weight: 600;
+}
+.department-card {
+  display: grid;
+  gap: 16px;
+}
+.department-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .inventory-heading {
+    flex-wrap: wrap;
+  }
+}
+.department-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  border: 1px solid rgb(166 185 212 / 42%);
+  background: rgb(255 255 255 / 54%);
+  color: #344661;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.department-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.capability-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.capability-item {
+  padding: 15px 16px;
+  border-radius: 15px;
+  border: 1px solid rgb(166 185 212 / 38%);
+  background: rgb(255 255 255 / 62%);
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.capability-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.capability-item h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.capability-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #edf2f9;
+  border: 1px solid #d7e1ef;
+  border-radius: 6px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.capability-item p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.segmented-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgb(225 234 246 / 65%);
+  border: 1px solid rgb(166 185 212 / 40%);
+}
+.settings-form {
+  display: grid;
+  gap: 16px;
+}
+.field-checkbox {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 6px;
+}
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ink);
+  cursor: pointer;
+}
+.checkbox-row input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+.activity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.activity-filters select {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #c9d6e8;
+  background: rgb(255 255 255 / 86%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+}

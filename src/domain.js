@@ -51,3 +51,58 @@ export function summarize(products) {
     categories: new Set(products.map((p) => p.category)).size,
   }
 }
+
+export function validateSupplier(values) {
+  const errors = {}
+  if (!String(values.name ?? '').trim())
+    errors.name = 'Enter a supplier name.'
+  const leadRaw = String(values.leadTimeDays ?? '').trim()
+  const lead = Number(leadRaw === '' ? 0 : leadRaw)
+  if (!Number.isInteger(lead) || lead < 0 || lead > MAX_INTEGER) {
+    errors.leadTimeDays = `Enter a whole number from 0 to ${MAX_INTEGER.toLocaleString('en')}.`
+  }
+  return errors
+}
+
+export function supplierPayload(values) {
+  const leadRaw = String(values.leadTimeDays ?? '').trim()
+  return {
+    ...(values.id ? { id: Number(values.id) } : {}),
+    name: String(values.name ?? '').trim(),
+    contactName: String(values.contactName ?? '').trim(),
+    email: String(values.email ?? '').trim(),
+    phone: String(values.phone ?? '').trim(),
+    leadTimeDays: leadRaw === '' ? 0 : Number(leadRaw),
+  }
+}
+
+export function validateSettings(values) {
+  const errors = {}
+  const name = String(values.workspaceName ?? '').trim()
+  if (!name) errors.workspaceName = 'Enter a workspace name.'
+  else if (name.length > 80)
+    errors.workspaceName = 'Workspace name must be 80 characters or fewer.'
+  if (String(values.currencyLabel ?? '').trim().length > 12) {
+    errors.currencyLabel = 'Currency label must be 12 characters or fewer.'
+  }
+  const minRaw = String(values.defaultMinStock ?? '').trim()
+  const minVal = Number(minRaw)
+  if (
+    minRaw === '' ||
+    !Number.isInteger(minVal) ||
+    minVal < 0 ||
+    minVal > MAX_INTEGER
+  ) {
+    errors.defaultMinStock = `Enter a whole number from 0 to ${MAX_INTEGER.toLocaleString('en')}.`
+  }
+  return errors
+}
+
+export function settingsPayload(values) {
+  return {
+    workspaceName: String(values.workspaceName ?? '').trim(),
+    currencyLabel: String(values.currencyLabel ?? '').trim(),
+    defaultMinStock: Number(values.defaultMinStock),
+    lowStockAlertsEnabled: Boolean(values.lowStockAlertsEnabled),
+  }
+}

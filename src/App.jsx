@@ -1,200 +1,122 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import {
   ArrowUpRight,
   Check,
   CircleCheck,
-  Clock3,
   LoaderCircle,
-  Plus,
-  Table2,
   TriangleAlert,
   WifiOff,
   X,
 } from 'lucide-react'
 import { createApi, resolveBase } from './api.js'
-import { isLow, MAX_INTEGER, number, summarize } from './domain.js'
+import { useInventoryWorkspace } from './hooks/useInventoryWorkspace.js'
 import { page, rise, useMotionTiming } from './motion.js'
-import Dashboard from './components/Dashboard.jsx'
-import ProductTable from './components/ProductTable.jsx'
-import ProductForm from './components/ProductForm.jsx'
+import { getHashForSection, parseSectionFromHash } from './navigation.js'
 import Dialog from './components/Dialog.jsx'
 import Documentation from './components/Documentation.jsx'
-import ProjectDetails from './components/ProjectDetails.jsx'
 import Navigation from './components/Navigation.jsx'
+import ProductForm from './components/ProductForm.jsx'
+import ProjectDetails from './components/ProjectDetails.jsx'
 import WorkspaceBar from './components/WorkspaceBar.jsx'
-import InventoryToolbar from './components/InventoryToolbar.jsx'
-import StockInsights from './components/StockInsights.jsx'
+import ActivityHistoryPage from './pages/ActivityHistoryPage.jsx'
+import DepartmentView from './pages/DepartmentView.jsx'
+import InventoryWorkspacePage from './pages/InventoryWorkspacePage.jsx'
+import ProductsSuppliersPage from './pages/ProductsSuppliersPage.jsx'
+import SettingsPage from './pages/SettingsPage.jsx'
 
 const base = resolveBase(import.meta.env.VITE_API_BASE_URL, import.meta.env.DEV)
 const api = createApi(base)
-const viewLabels = {
-  all: 'All products',
-  id: 'Sorted by ID',
-  price: 'Sorted by price',
-  lowest: 'Lowest stock',
-  search: 'Search results',
-  name: 'Name search results',
-  low: 'Low stock products',
-}
+const INVENTORY_SECTIONS = new Set(['dashboard', 'low', 'inventory'])
 
 export default function App() {
-  const [all, setAll] = useState(null)
-  const [rows, setRows] = useState([])
-  const [view, setView] = useState('all')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [search, setSearch] = useState('')
-  const [searchMode, setSearchMode] = useState('id')
-  const [activeSearch, setActiveSearch] = useState('')
-  const [searchError, setSearchError] = useState('')
-  const [updated, setUpdated] = useState(null)
-  const [editor, setEditor] = useState(null)
-  const [deleting, setDeleting] = useState(null)
-  const [deleteBusy, setDeleteBusy] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
+  const [section, setSection] = useState(() =>
+    parseSectionFromHash(window.location.hash),
+  )
+  const sectionRef = useRef(section)
   const [notice, setNotice] = useState(null)
   const [help, setHelp] = useState(false)
   const [documentation, setDocumentation] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const closeMobile = useCallback(() => setMobileOpen(false), [])
   const timing = useMotionTiming()
-  const openEditor = useCallback((product) => setEditor({ product }), [])
-  const confirmDelete = useCallback((product) => {
-    setDeleting(product)
-    setDeleteError('')
-  }, [])
-  const requestRef = useRef(null)
-  const searchTimer = useRef(null)
-  // Keep request intent separate from the last successful snapshot shown below.
-  const requestedView = useRef({ view: 'all', query: '' })
 
-  const load = useCallback(async (nextView = 'all', id = '') => {
-    requestedView.current = { view: nextView, query: id }
-    clearTimeout(searchTimer.current)
-    requestRef.current?.abort()
-    const controller = new AbortController()
-    requestRef.current = controller
-    setLoading(true)
-    setError('')
-    setSearchError('')
-    try {
-      const products = await api.all(controller.signal)
-      let result = products
-      if (nextView === 'id' || nextView === 'price')
-        result = await api.sorted(nextView, controller.signal)
-      if (nextView === 'low') result = products.filter(isLow)
-      if (nextView === 'name')
-        result = await api.searchByName(id, controller.signal)
-      if (nextView === 'lowest' || nextView === 'search') {
-        try {
-          result = [
-            await (nextView === 'lowest'
-              ? api.lowest(controller.signal)
-              : api.search(id, controller.signal)),
-          ]
-        } catch (err) {
-          if (err.status === 404) result = []
-          else throw err
-        }
+  const workspace = useInventoryWorkspace(api, setNotice)
+  const {
+    all,
+    stats,
+    loading,
+    error,
+    updated,
+    editor,
+    deleting,
+    deleteBusy,
+    deleteError,
+    save,
+    remove,
+    showAll,
+    selectView,
+    refreshView,
+    closeEditor,
+    closeDelete,
+    view,
+  } = workspace
+
+  const syncSectionView = useCallback(
+    (nextSection, currentView) => {
+      if (nextSection === 'low' && currentView !== 'low') {
+        selectView('low')
+      } else if (
+        (nextSection === 'dashboard' || nextSection === 'inventory') &&
+        currentView === 'low'
+      ) {
+        showAll()
       }
-      if (controller.signal.aborted) return
-      setAll(products)
-      setRows(result)
-      setView(nextView)
-      if (nextView === 'search' || nextView === 'name') setActiveSearch(id)
-      setUpdated(new Date())
-    } catch (err) {
-      if (!controller.signal.aborted)
-        setError(
-          `Couldn’t load ${viewLabels[nextView].toLowerCase()}${id !== '' ? ` for “${id}”` : ''}. ${err.message}`,
-        )
-    } finally {
-      if (!controller.signal.aborted) setLoading(false)
-    }
-  }, [])
+    },
+    [selectView, showAll],
+  )
 
   useEffect(() => {
-    load()
-    return () => {
-      requestRef.current?.abort()
-      clearTimeout(searchTimer.current)
+    const initialSection = parseSectionFromHash(window.location.hash)
+    if (initialSection === 'low') {
+      selectView('low')
     }
-  }, [load])
+  }, [selectView])
+
+  useEffect(() => {
+    function handleHashChange() {
+      const next = parseSectionFromHash(window.location.hash)
+      if (next === sectionRef.current) return
+      sectionRef.current = next
+      setSection(next)
+      syncSectionView(next, view)
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [syncSectionView, view])
+
+  const navigateTo = useCallback(
+    (nextSection) => {
+      sectionRef.current = nextSection
+      const targetHash = getHashForSection(nextSection)
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash
+      }
+      setSection(nextSection)
+      if (nextSection === 'low') {
+        selectView('low')
+      } else if (nextSection === 'dashboard' || nextSection === 'inventory') {
+        showAll()
+      }
+    },
+    [selectView, showAll],
+  )
+
   useEffect(() => {
     if (!notice) return
     const timer = setTimeout(() => setNotice(null), 6000)
     return () => clearTimeout(timer)
   }, [notice])
-  const stats = useMemo(() => (all === null ? null : summarize(all)), [all])
-
-  async function save(product, editing) {
-    await api.save(product, editing)
-    setEditor(null)
-    setNotice({
-      message: `${product.name} ${editing ? 'updated' : 'added'} successfully.`,
-    })
-    await refreshView()
-  }
-  async function remove() {
-    setDeleteBusy(true)
-    setDeleteError('')
-    try {
-      await api.remove(deleting.id)
-      setNotice({ message: `${deleting.name} deleted successfully.` })
-      setDeleting(null)
-      await refreshView()
-    } catch (err) {
-      setDeleteError(err.message)
-    } finally {
-      setDeleteBusy(false)
-    }
-  }
-  function runSearch(value, mode) {
-    if (!value.trim()) return load('all')
-    if (
-      mode === 'id' &&
-      (!/^\d+$/.test(value.trim()) || Number(value) > MAX_INTEGER)
-    ) {
-      requestRef.current?.abort()
-      setSearchError(
-        `Enter a product ID from 0 to ${MAX_INTEGER.toLocaleString('en')}.`,
-      )
-      setLoading(false)
-      return
-    }
-    load(
-      mode === 'name' ? 'name' : 'search',
-      mode === 'name' ? value.trim() : Number(value),
-    )
-  }
-  function queueSearch(value, mode = searchMode) {
-    setSearch(value)
-    setSearchMode(mode)
-    setSearchError('')
-    clearTimeout(searchTimer.current)
-    requestRef.current?.abort()
-    setLoading(true)
-    // Cancel superseded reads immediately; wait briefly before issuing the next query.
-    searchTimer.current = setTimeout(() => runSearch(value, mode), 350)
-  }
-  function submitSearch(e) {
-    e.preventDefault()
-    clearTimeout(searchTimer.current)
-    runSearch(search, searchMode)
-  }
-  function showAll() {
-    setSearchMode('id')
-    selectView('all')
-  }
-  function selectView(nextView) {
-    setSearch('')
-    return load(nextView)
-  }
-  function refreshView() {
-    const { view: nextView, query } = requestedView.current
-    return load(nextView, query)
-  }
 
   return (
     <div className="app-shell">
@@ -202,13 +124,11 @@ export default function App() {
         Skip to inventory
       </a>
       <Navigation
-        view={view}
+        section={section}
         lowCount={stats?.low}
         mobileOpen={mobileOpen}
         onCloseMobile={closeMobile}
-        onNavigate={(target) =>
-          target === 'all' ? showAll() : selectView(target)
-        }
+        onNavigate={navigateTo}
       />
       <m.div
         className="main-shell"
@@ -217,7 +137,7 @@ export default function App() {
         variants={page}
       >
         <WorkspaceBar
-          view={view}
+          section={section}
           configured={!!base}
           loading={loading}
           error={!!error}
@@ -254,109 +174,31 @@ export default function App() {
               </button>
             </div>
           )}
-          <m.div className="page-heading" variants={rise}>
-            <h1>Dashboard</h1>
-            {updated && (
-              <span className="sync-time">
-                <Clock3 size={14} />
-                {error ? 'Last successful sync' : 'Last synced'}{' '}
-                <time dateTime={updated.toISOString()}>
-                  {updated.toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </time>
-              </span>
-            )}
-          </m.div>
-          <Dashboard
-            stats={stats}
-            loading={loading}
-            stale={Boolean(error)}
-            onLowStock={() => selectView('low')}
-          />
-          <m.section
-            variants={rise}
-            className="inventory-card glass"
-            aria-labelledby="inventory-heading"
-            aria-busy={loading}
-          >
-            <div className="inventory-heading">
-              <div className="inventory-title">
-                <span className="section-icon">
-                  <Table2 size={19} />
-                </span>
-                <div>
-                  <h2 id="inventory-heading">Currently Showing</h2>
-                  <p className="showing-summary" data-testid="showing-count">
-                    {loading
-                      ? 'Updating…'
-                      : all === null
-                        ? '— items'
-                        : `${number(rows.length)} ${rows.length === 1 ? 'item' : 'items'}`}
-                  </p>
-                </div>
-              </div>
-              <button
-                className="button primary add-product"
-                onClick={() => setEditor({})}
-              >
-                <Plus size={17} />
-                Add Product
-              </button>
-            </div>
-            <InventoryToolbar
-              view={view}
-              loading={loading}
-              search={search}
-              searchMode={searchMode}
-              searchError={searchError}
-              onSearchChange={queueSearch}
-              onSubmit={submitSearch}
-              onView={selectView}
+          {INVENTORY_SECTIONS.has(section) ? (
+            <InventoryWorkspacePage
+              section={section}
+              workspace={workspace}
+              onOpenLowStock={() => navigateTo('low')}
             />
-            <ProductTable
-              products={rows}
-              loading={loading}
-              loaded={all !== null}
-              failed={!!error}
-              onEdit={openEditor}
-              onDelete={confirmDelete}
-              query={activeSearch}
-              onAdd={() => setEditor({})}
-              onReset={showAll}
-              view={view}
+          ) : section === 'catalog' ? (
+            <ProductsSuppliersPage
+              api={api}
+              workspace={workspace}
+              onNotice={setNotice}
             />
-            <div className="table-footer">
-              <span role="status" aria-live="polite" aria-atomic="true">
-                {loading ? (
-                  'Updating inventory…'
-                ) : all === null ? (
-                  'Waiting for inventory data'
-                ) : (
-                  <>
-                    {error ? 'Last successful view: ' : ''}
-                    {view === 'all' ? (
-                      `Showing ${number(rows.length)} of ${number(all.length)} products`
-                    ) : (
-                      <>
-                        {viewLabels[view]}
-                        {view === 'search' ? ` · #${activeSearch}` : ''}
-                        {view === 'name' ? ` · “${activeSearch}”` : ''}
-                        {` · ${number(rows.length)} ${rows.length === 1 ? 'result' : 'results'}`}
-                      </>
-                    )}
-                  </>
-                )}
-              </span>
-              {error && all !== null && <span>Last successful snapshot</span>}
-            </div>
-          </m.section>
-          <StockInsights
-            stats={stats}
-            loading={loading}
-            onLowest={() => selectView('lowest')}
-          />
+          ) : section === 'settings' ? (
+            <SettingsPage api={api} onNotice={setNotice} />
+          ) : section === 'activity' ? (
+            <ActivityHistoryPage api={api} />
+          ) : (
+            <DepartmentView
+              section={section}
+              stats={stats}
+              updated={updated}
+              error={error}
+              onNavigate={navigateTo}
+            />
+          )}
         </main>
       </m.div>
       <AnimatePresence>
@@ -387,7 +229,7 @@ export default function App() {
           <ProductForm
             key="product-editor"
             product={editor.product}
-            onClose={() => setEditor(null)}
+            onClose={closeEditor}
             onSave={save}
           />
         )}
@@ -396,7 +238,7 @@ export default function App() {
             key="delete"
             title="Delete Product"
             eyebrow="Inventory / Remove product"
-            onClose={() => setDeleting(null)}
+            onClose={closeDelete}
             busy={deleteBusy}
             className="delete-dialog"
           >
@@ -416,7 +258,7 @@ export default function App() {
             <div className="dialog-footer">
               <button
                 className="button secondary"
-                onClick={() => setDeleting(null)}
+                onClick={closeDelete}
                 data-initial-focus
                 disabled={deleteBusy}
               >

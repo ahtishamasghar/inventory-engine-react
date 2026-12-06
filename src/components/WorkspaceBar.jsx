@@ -1,13 +1,15 @@
 import { Menu, ChevronRight, PanelsTopLeft } from 'lucide-react'
+import { getSectionMeta } from '../navigation.js'
 
 export default function WorkspaceBar({
-  view,
+  section,
   configured,
   loading,
   error,
   mobileOpen,
   onMenu,
 }) {
+  const meta = getSectionMeta(section)
   const status = !configured
     ? 'Setup required'
     : loading
@@ -35,7 +37,9 @@ export default function WorkspaceBar({
           <PanelsTopLeft size={15} />
           <span>Workspace</span>
           <ChevronRight size={13} />
-          <strong>{view === 'low' ? 'Stock watch' : 'Dashboard'}</strong>
+          <span>{meta.groupLabel}</span>
+          <ChevronRight size={13} />
+          <strong>{meta.label}</strong>
         </span>
       </div>
       <span className={`connection-state ${state}`} role="status">

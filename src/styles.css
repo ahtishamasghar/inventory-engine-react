@@ -2,6 +2,7 @@
 @import './styles/dashboard.css';
 @import './styles/inventory.css';
 @import './styles/dialogs.css';
+@import './styles/departments.css';
 
 @font-face {
   font-family: Inter;
