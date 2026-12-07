@@ -35,6 +35,13 @@ export function validateAnalyticsDateRange(fromDate, toDate) {
   return ''
 }
 
+export function validateCartonLookupCode(raw) {
+  const code = String(raw ?? '').trim()
+  if (!code) return 'Enter a carton UID or scan a QR payload.'
+  if (code.length > 128) return 'Carton code must be 128 characters or fewer.'
+  return ''
+}
+
 export function validateProduct(values) {
   const errors = {}
   for (const field of ['id', 'quantity', 'minStock']) {

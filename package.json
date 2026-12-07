@@ -16,8 +16,10 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
+    "@zxing/browser": "^0.2.1",
     "lucide-react": "1.73.0",
     "motion": "14.14.0",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

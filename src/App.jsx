@@ -23,6 +23,7 @@ import ActivityHistoryPage from './pages/ActivityHistoryPage.jsx'
 import DepartmentView from './pages/DepartmentView.jsx'
 import InventoryWorkspacePage from './pages/InventoryWorkspacePage.jsx'
 import ProductsSuppliersPage from './pages/ProductsSuppliersPage.jsx'
+import QrCodesPage from './pages/QrCodesPage.jsx'
 import ReceivingDepartmentPage from './pages/ReceivingDepartmentPage.jsx'
 import ReportsAnalyticsPage from './pages/ReportsAnalyticsPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
@@ -39,6 +40,7 @@ export default function App() {
   )
   const sectionRef = useRef(section)
   const [pendingReceives, setPendingReceives] = useState({})
+  const [handoffCarton, setHandoffCarton] = useState(null)
   const [notice, setNotice] = useState(null)
   const [help, setHelp] = useState(false)
   const [documentation, setDocumentation] = useState(false)
@@ -94,6 +96,9 @@ export default function App() {
       if (next === sectionRef.current) return
       sectionRef.current = next
       setSection(next)
+      setHandoffCarton((current) =>
+        current && current.department !== next ? null : current,
+      )
       syncSectionView(next, view)
     }
     window.addEventListener('hashchange', handleHashChange)
@@ -108,6 +113,9 @@ export default function App() {
         window.location.hash = targetHash
       }
       setSection(nextSection)
+      setHandoffCarton((current) =>
+        current && current.department !== nextSection ? null : current,
+      )
       if (nextSection === 'low') {
         selectView('low')
       } else if (nextSection === 'dashboard' || nextSection === 'inventory') {
@@ -115,6 +123,14 @@ export default function App() {
       }
     },
     [selectView, showAll],
+  )
+
+  const openCartonInDepartment = useCallback(
+    (department, cartonUid) => {
+      setHandoffCarton({ department, cartonUid })
+      navigateTo(department)
+    },
+    [navigateTo],
   )
 
   useEffect(() => {
@@ -203,12 +219,24 @@ export default function App() {
               onNotice={setNotice}
               pendingReceives={pendingReceives}
               onPendingReceivesChange={setPendingReceives}
+              initialCartonUid={
+                handoffCarton?.department === 'receiving'
+                  ? handoffCarton.cartonUid
+                  : null
+              }
+              onConsumeInitialCarton={() => setHandoffCarton(null)}
             />
           ) : section === 'verification' ? (
             <VerificationDepartmentPage
               api={api}
               workspace={workspace}
               onNotice={setNotice}
+              initialCartonUid={
+                handoffCarton?.department === 'verification'
+                  ? handoffCarton.cartonUid
+                  : null
+              }
+              onConsumeInitialCarton={() => setHandoffCarton(null)}
             />
           ) : section === 'settings' ? (
             <SettingsPage api={api} onNotice={setNotice} />
@@ -216,6 +244,14 @@ export default function App() {
             <ActivityHistoryPage api={api} />
           ) : section === 'reports' ? (
             <ReportsAnalyticsPage api={api} />
+          ) : section === 'qr' ? (
+            <QrCodesPage
+              api={api}
+              onOpenReceiving={(uid) => openCartonInDepartment('receiving', uid)}
+              onOpenVerification={(uid) =>
+                openCartonInDepartment('verification', uid)
+              }
+            />
           ) : (
             <DepartmentView
               section={section}

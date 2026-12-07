@@ -16,7 +16,7 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testMatch: ['inventory.spec.js', 'navigation.spec.js', 'milestone3.spec.js', 'milestone4.spec.js', 'milestone5.spec.js'],
+      testMatch: ['inventory.spec.js', 'navigation.spec.js', 'milestone3.spec.js', 'milestone4.spec.js', 'milestone5.spec.js', 'milestone6.spec.js'],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 1000 },
@@ -24,7 +24,7 @@ export default defineConfig({
     },
     {
       name: 'mobile',
-      testMatch: ['inventory.spec.js', 'navigation.spec.js', 'milestone3.spec.js', 'milestone4.spec.js', 'milestone5.spec.js'],
+      testMatch: ['inventory.spec.js', 'navigation.spec.js', 'milestone3.spec.js', 'milestone4.spec.js', 'milestone5.spec.js', 'milestone6.spec.js'],
       use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' },
     },
     {

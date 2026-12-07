@@ -286,6 +286,18 @@ export function createApi(base, fetcher = globalThis.fetch) {
           }),
         ),
     },
+    cartons: {
+      lookup: async (code, signal) => {
+        const params = new URLSearchParams({ code: String(code ?? '').trim() })
+        const data = await request(`/cartons/lookup?${params.toString()}`, {
+          signal,
+        })
+        if (!data?.carton?.cartonUid || !data?.eligibility) {
+          throw new ApiError('The API returned an invalid carton lookup response.')
+        }
+        return data
+      },
+    },
     movements: {
       list: async ({ productId = null, limit = 50 } = {}, signal) => {
         const params = new URLSearchParams({ limit: String(limit) })

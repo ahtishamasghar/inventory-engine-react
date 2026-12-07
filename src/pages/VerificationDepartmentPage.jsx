@@ -10,6 +10,8 @@ export default function VerificationDepartmentPage({
   api,
   workspace,
   onNotice,
+  initialCartonUid = null,
+  onConsumeInitialCarton,
 }) {
   const [cartons, setCartons] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -55,6 +57,20 @@ export default function VerificationDepartmentPage({
     setNotes('')
     setFormError('')
   }
+
+  useEffect(() => {
+    if (!initialCartonUid || cartons === null) return
+    const match = cartons.find((c) => c.cartonUid === initialCartonUid)
+    onConsumeInitialCarton?.()
+    if (match) {
+      openVerify(match)
+    } else {
+      onNotice?.({
+        message: `${initialCartonUid} is no longer in the verification queue.`,
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartons, initialCartonUid])
 
   async function submitVerify(event) {
     event.preventDefault()

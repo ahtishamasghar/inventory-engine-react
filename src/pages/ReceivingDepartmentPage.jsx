@@ -12,6 +12,8 @@ export default function ReceivingDepartmentPage({
   onNotice,
   pendingReceives = {},
   onPendingReceivesChange,
+  initialCartonUid = null,
+  onConsumeInitialCarton,
 }) {
   const [cartons, setCartons] = useState(null)
   const [query, setQuery] = useState('')
@@ -89,6 +91,20 @@ export default function ReceivingDepartmentPage({
     }
     setFormError('')
   }
+
+  useEffect(() => {
+    if (!initialCartonUid || cartons === null) return
+    const match = cartons.find((c) => c.cartonUid === initialCartonUid)
+    onConsumeInitialCarton?.()
+    if (match) {
+      openReceive(match)
+    } else {
+      onNotice?.({
+        message: `${initialCartonUid} is no longer in the receiving queue.`,
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartons, initialCartonUid])
 
   function clearPending(cartonUid) {
     onPendingReceivesChange?.((current) => {
