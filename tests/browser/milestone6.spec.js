@@ -186,9 +186,14 @@ test('QR Codes page renders exact backend payloads, handles malformed rows, filt
   await expect(printSheet.locator('.qr-print-label')).toHaveCount(2)
 
   // Print media CSS hides navigation, workspace bar, and connection alert while showing print sheet
+  const dock = page.locator('.dock')
+  await expect(dock).toHaveCount(1)
+  if (testInfo.project.name !== 'mobile') {
+    await expect(dock).toBeVisible()
+  }
   await page.emulateMedia({ media: 'print' })
   await expect(printSheet).toBeVisible()
-  await expect(page.locator('.nav-dock')).toBeHidden()
+  await expect(dock).toBeHidden()
   await expect(page.locator('.workspace-bar')).toBeHidden()
   for (const el of await page.locator('.no-print').all()) {
     await expect(el).toBeHidden()
@@ -198,6 +203,9 @@ test('QR Codes page renders exact backend payloads, handles malformed rows, filt
   }
 
   await page.emulateMedia({ media: 'screen' })
+  if (testInfo.project.name !== 'mobile') {
+    await expect(dock).toBeVisible()
+  }
   const a11y = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze()

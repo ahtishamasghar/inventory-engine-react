@@ -851,3 +851,243 @@ test('Reconcile & Reset closes modal with notice when carton disappears from ref
     'Resume Receive',
   )
 })
+
+test('Shipments, Receiving, and Verification distinguish initial failure, retry, refresh failure, and genuine empty states', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const activate = (locator) => locator.evaluate((element) => element.click())
+
+  let shipmentsMode = 'fail'
+  let receivingMode = 'fail'
+  let verificationMode = 'fail'
+
+  const sampleShipment = {
+    id: 1,
+    referenceCode: 'SHP-ERR-1',
+    supplierId: 1,
+    supplierName: 'Apex Supply',
+    status: 'pending',
+    cartonCount: 1,
+    receivedQty: 0,
+    expectedQty: 5,
+    approvedQty: 0,
+  }
+  const sampleReceivingCartons = [
+    {
+      id: 11,
+      cartonUid: 'CTN-ERR-REC',
+      shipmentId: 1,
+      shipmentReference: 'SHP-ERR-1',
+      supplierName: 'Apex Supply',
+      productName: 'Steel Bolt',
+      skuCode: 'SKU-BOLT-10',
+      expectedQty: 5,
+      receivedQty: 0,
+      receivingStatus: 'expected',
+    },
+    {
+      id: 12,
+      cartonUid: 'CTN-ERR-REC-2',
+      shipmentId: 1,
+      shipmentReference: 'SHP-ERR-1',
+      supplierName: 'Apex Supply',
+      productName: 'Steel Bolt',
+      skuCode: 'SKU-BOLT-10',
+      expectedQty: 5,
+      receivedQty: 0,
+      receivingStatus: 'expected',
+    },
+  ]
+  const sampleVerificationCartons = [
+    {
+      id: 21,
+      cartonUid: 'CTN-ERR-VER',
+      shipmentId: 1,
+      shipmentReference: 'SHP-ERR-1',
+      supplierName: 'Apex Supply',
+      productName: 'Steel Bolt',
+      skuCode: 'SKU-BOLT-10',
+      expectedQty: 5,
+      receivedQty: 5,
+      approvedQty: 0,
+      rejectedQty: 0,
+      discrepantQty: 0,
+      verificationStatus: 'pending',
+    },
+    {
+      id: 22,
+      cartonUid: 'CTN-ERR-VER-2',
+      shipmentId: 1,
+      shipmentReference: 'SHP-ERR-1',
+      supplierName: 'Apex Supply',
+      productName: 'Steel Bolt',
+      skuCode: 'SKU-BOLT-10',
+      expectedQty: 5,
+      receivedQty: 5,
+      approvedQty: 0,
+      rejectedQty: 0,
+      discrepantQty: 0,
+      verificationStatus: 'pending',
+    },
+  ]
+
+  await Promise.all([
+    page.route('**/api/products*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ products: [] }),
+      }),
+    ),
+    page.route('**/api/suppliers', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ suppliers: [] }),
+      }),
+    ),
+    page.route('**/api/skus', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ skus: [] }),
+      }),
+    ),
+    page.route('**/api/shipments*', (route) => {
+      if (shipmentsMode === 'fail') {
+        return route.fulfill({ status: 503, body: 'Shipments service unavailable' })
+      }
+      if (shipmentsMode === 'empty') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ shipments: [] }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ shipments: [sampleShipment] }),
+      })
+    }),
+    page.route('**/api/receiving/queue', (route) => {
+      if (receivingMode === 'fail') {
+        return route.fulfill({ status: 503, body: 'Receiving queue unavailable' })
+      }
+      if (receivingMode === 'empty') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ cartons: [] }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ cartons: sampleReceivingCartons }),
+      })
+    }),
+    page.route('**/api/cartons/*/receive', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...sampleReceivingCartons[0],
+          receivedQty: 5,
+          receivingStatus: 'received',
+        }),
+      }),
+    ),
+    page.route('**/api/verification/queue', (route) => {
+      if (verificationMode === 'fail') {
+        return route.fulfill({ status: 503, body: 'Verification queue unavailable' })
+      }
+      if (verificationMode === 'empty') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ cartons: [] }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ cartons: sampleVerificationCartons }),
+      })
+    }),
+    page.route('**/api/cartons/*/verify', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...sampleVerificationCartons[0],
+          approvedQty: 5,
+          verificationStatus: 'verified',
+        }),
+      }),
+    ),
+  ])
+
+  // 1. Shipments: initial failure -> retry -> refresh failure preserves rows -> genuine empty
+  await page.goto('./#shipments')
+  await expect(page.getByRole('heading', { name: 'Could not load shipments' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No inbound shipments found' })).toHaveCount(0)
+
+  shipmentsMode = 'ok'
+  await activate(page.getByRole('button', { name: 'Retry', exact: true }))
+  await expect(page.getByText('SHP-ERR-1')).toBeVisible()
+
+  shipmentsMode = 'fail'
+  await page.getByLabel('Filter shipments by status').selectOption('expected')
+  await expect(page.getByRole('alert')).toContainText('Shipments service unavailable')
+  await expect(page.getByText('SHP-ERR-1')).toBeVisible()
+
+  shipmentsMode = 'empty'
+  await activate(page.getByRole('button', { name: 'Retry', exact: true }))
+  await expect(page.getByRole('heading', { name: 'No inbound shipments found' })).toBeVisible()
+
+  // 2. Receiving: initial failure -> retry -> refresh failure preserves rows -> retry recovers
+  await page.goto('./#receiving')
+  await expect(page.getByRole('heading', { name: 'Could not load receiving queue' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Receiving queue is clear' })).toHaveCount(0)
+
+  receivingMode = 'ok'
+  await activate(page.getByRole('button', { name: 'Retry', exact: true }))
+  await expect(page.getByText('CTN-ERR-REC', { exact: true })).toBeVisible()
+  await expect(page.getByText('CTN-ERR-REC-2', { exact: true })).toBeVisible()
+
+  receivingMode = 'fail'
+  await activate(page.getByRole('button', { name: 'Receive Carton: CTN-ERR-REC', exact: true }))
+  await page.getByRole('dialog').getByLabel('Units Received Now').fill('5')
+  await activate(page.getByRole('dialog').getByRole('button', { name: 'Confirm Receipt' }))
+  await expect(page.getByRole('alert')).toContainText('Receiving queue unavailable')
+  await expect(page.getByText('CTN-ERR-REC-2', { exact: true })).toBeVisible()
+
+  receivingMode = 'ok'
+  await activate(page.getByRole('button', { name: 'Retry', exact: true }))
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByText('CTN-ERR-REC-2', { exact: true })).toBeVisible()
+
+  // 3. Verification: initial failure -> retry -> refresh failure preserves rows -> retry recovers
+  await page.goto('./#verification')
+  await expect(page.getByRole('heading', { name: 'Could not load verification queue' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No cartons awaiting verification' })).toHaveCount(0)
+
+  verificationMode = 'ok'
+  await activate(page.getByRole('button', { name: 'Retry', exact: true }))
+  await expect(page.getByText('CTN-ERR-VER', { exact: true })).toBeVisible()
+  await expect(page.getByText('CTN-ERR-VER-2', { exact: true })).toBeVisible()
+
+  verificationMode = 'fail'
+  await activate(page.getByRole('button', { name: 'Verify Carton: CTN-ERR-VER', exact: true }))
+  await page.getByRole('dialog').getByLabel('Approved Qty (adds stock)').fill('5')
+  await activate(page.getByRole('dialog').getByRole('button', { name: 'Commit Verification' }))
+  await expect(page.getByRole('alert')).toContainText('Verification queue unavailable')
+  await expect(page.getByText('CTN-ERR-VER-2', { exact: true })).toBeVisible()
+
+  verificationMode = 'ok'
+  await activate(page.getByRole('button', { name: 'Retry', exact: true }))
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByText('CTN-ERR-VER-2', { exact: true })).toBeVisible()
+})

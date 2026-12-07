@@ -154,16 +154,50 @@ export default function VerificationDepartmentPage({
           </span>
         </div>
 
-        {error && (
-          <p className="inline-error" role="alert">
-            {error}
-          </p>
+        {error && cartons !== null && (
+          <div
+            className="inline-error"
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              className="button small secondary"
+              disabled={loading}
+              onClick={loadQueue}
+            >
+              Retry
+            </button>
+          </div>
         )}
 
         {loading && cartons === null ? (
           <div className="loading-state" role="status">
             <h3>Loading verification queue</h3>
             <p>Fetching received cartons awaiting quality inspection.</p>
+          </div>
+        ) : error && cartons === null ? (
+          <div className="empty-state" role="alert">
+            <span className="empty-icon">
+              <ShieldCheck size={25} strokeWidth={1.6} />
+            </span>
+            <h3>Could not load verification queue</h3>
+            <p>{error}</p>
+            <button
+              type="button"
+              className="button small primary"
+              disabled={loading}
+              onClick={loadQueue}
+            >
+              Retry
+            </button>
           </div>
         ) : cartons && cartons.length > 0 ? (
           <div className="table-wrap">

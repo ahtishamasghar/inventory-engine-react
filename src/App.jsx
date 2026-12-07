@@ -33,12 +33,24 @@ import VerificationDepartmentPage from './pages/VerificationDepartmentPage.jsx'
 const base = resolveBase(import.meta.env.VITE_API_BASE_URL, import.meta.env.DEV)
 const api = createApi(base)
 const INVENTORY_SECTIONS = new Set(['dashboard', 'low', 'inventory'])
+const DEFAULT_SETTINGS = {
+  workspaceName: 'StockRoom',
+  currencyLabel: '',
+  defaultMinStock: 5,
+  lowStockAlertsEnabled: true,
+}
 
 export default function App() {
   const [section, setSection] = useState(() =>
     parseSectionFromHash(window.location.hash),
   )
   const sectionRef = useRef(section)
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [settingsLoading, setSettingsLoading] = useState(Boolean(base))
+  const [settingsLoaded, setSettingsLoaded] = useState(false)
+  const [settingsError, setSettingsError] = useState('')
+  const settingsRequestRef = useRef(null)
+  const settingsEpochRef = useRef(0)
   const [pendingReceives, setPendingReceives] = useState({})
   const [handoffCarton, setHandoffCarton] = useState(null)
   const [notice, setNotice] = useState(null)
@@ -89,6 +101,45 @@ export default function App() {
       selectView('low')
     }
   }, [selectView])
+
+  const loadSettings = useCallback(async () => {
+    if (!base) return
+    settingsRequestRef.current?.abort()
+    const controller = new AbortController()
+    settingsRequestRef.current = controller
+    const epoch = ++settingsEpochRef.current
+    setSettingsLoading(true)
+    setSettingsError('')
+    try {
+      const loaded = await api.settings.get(controller.signal)
+      if (!controller.signal.aborted && settingsEpochRef.current === epoch) {
+        setSettings(loaded)
+        setSettingsLoaded(true)
+      }
+    } catch (err) {
+      if (!controller.signal.aborted && settingsEpochRef.current === epoch) {
+        setSettingsError(err.message || 'Could not load workspace settings.')
+      }
+    } finally {
+      if (!controller.signal.aborted && settingsEpochRef.current === epoch) {
+        setSettingsLoading(false)
+      }
+    }
+  }, [])
+
+  const handleSettingsSaved = useCallback((persisted) => {
+    settingsEpochRef.current += 1
+    settingsRequestRef.current?.abort()
+    setSettings(persisted)
+    setSettingsLoaded(true)
+    setSettingsError('')
+    setSettingsLoading(false)
+  }, [])
+
+  useEffect(() => {
+    loadSettings()
+    return () => settingsRequestRef.current?.abort()
+  }, [loadSettings])
 
   useEffect(() => {
     function handleHashChange() {
@@ -146,7 +197,8 @@ export default function App() {
       </a>
       <Navigation
         section={section}
-        lowCount={stats?.low}
+        workspaceName={settings.workspaceName}
+        lowCount={settings.lowStockAlertsEnabled ? stats?.low : null}
         mobileOpen={mobileOpen}
         onCloseMobile={closeMobile}
         onNavigate={navigateTo}
@@ -159,6 +211,7 @@ export default function App() {
       >
         <WorkspaceBar
           section={section}
+          workspaceName={settings.workspaceName}
           configured={!!base}
           loading={loading}
           error={!!error}
@@ -239,7 +292,16 @@ export default function App() {
               onConsumeInitialCarton={() => setHandoffCarton(null)}
             />
           ) : section === 'settings' ? (
-            <SettingsPage api={api} onNotice={setNotice} />
+            <SettingsPage
+              api={api}
+              settings={settings}
+              loading={settingsLoading}
+              loaded={settingsLoaded}
+              loadError={settingsError}
+              onRetry={loadSettings}
+              onNotice={setNotice}
+              onSettingsSaved={handleSettingsSaved}
+            />
           ) : section === 'activity' ? (
             <ActivityHistoryPage api={api} />
           ) : section === 'reports' ? (
@@ -247,6 +309,7 @@ export default function App() {
           ) : section === 'qr' ? (
             <QrCodesPage
               api={api}
+              workspaceName={settings.workspaceName}
               onOpenReceiving={(uid) => openCartonInDepartment('receiving', uid)}
               onOpenVerification={(uid) =>
                 openCartonInDepartment('verification', uid)
@@ -291,6 +354,7 @@ export default function App() {
           <ProductForm
             key="product-editor"
             product={editor.product}
+            defaultMinStock={settings.defaultMinStock}
             onClose={closeEditor}
             onSave={save}
           />

@@ -145,16 +145,50 @@ export default function ShipmentsPage({ api, workspace, onNotice }) {
           </div>
         </div>
 
-        {error && (
-          <p className="inline-error" role="alert">
-            {error}
-          </p>
+        {error && shipments !== null && (
+          <div
+            className="inline-error"
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              className="button small secondary"
+              disabled={loading}
+              onClick={() => loadShipments(statusFilter)}
+            >
+              Retry
+            </button>
+          </div>
         )}
 
         {loading && shipments === null ? (
           <div className="loading-state" role="status">
             <h3>Loading shipments</h3>
             <p>Fetching inbound deliveries from SQLite.</p>
+          </div>
+        ) : error && shipments === null ? (
+          <div className="empty-state" role="alert">
+            <span className="empty-icon">
+              <Truck size={25} strokeWidth={1.6} />
+            </span>
+            <h3>Could not load shipments</h3>
+            <p>{error}</p>
+            <button
+              type="button"
+              className="button small primary"
+              disabled={loading}
+              onClick={() => loadShipments(statusFilter)}
+            >
+              Retry
+            </button>
           </div>
         ) : shipments && shipments.length > 0 ? (
           <div className="table-wrap">

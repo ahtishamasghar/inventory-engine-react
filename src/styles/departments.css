@@ -319,7 +319,7 @@
   display: none;
 }
 @media print {
-  .nav-dock,
+  .dock,
   .nav-backdrop,
   .workspace-bar,
   .project-header,

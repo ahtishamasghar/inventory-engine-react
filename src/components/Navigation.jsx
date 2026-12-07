@@ -8,12 +8,13 @@ import ProjectResources from './ProjectResources.jsx'
 
 const pinKey = 'stockroom.navigation.pinned'
 
-function Brand({ onHome }) {
+function Brand({ workspaceName = 'StockRoom', onHome }) {
+  const brand = (workspaceName || '').trim() || 'StockRoom'
   return (
     <a
       className="brand"
       href="#dashboard"
-      aria-label="StockRoom home"
+      aria-label={`${brand} home`}
       onClick={(event) => {
         event.preventDefault()
         onHome()
@@ -22,7 +23,7 @@ function Brand({ onHome }) {
       <span className="brand-symbol">
         <Box size={24} strokeWidth={1.7} />
       </span>
-      <span className="dock-label">StockRoom</span>
+      <span className="dock-label">{brand}</span>
     </a>
   )
 }
@@ -71,7 +72,13 @@ function NavigationItems({ section, lowCount, onNavigate, group }) {
   )
 }
 
-function Drawer({ section, lowCount, onClose, onNavigate }) {
+function Drawer({
+  section,
+  workspaceName,
+  lowCount,
+  onClose,
+  onNavigate,
+}) {
   const start = useRef(null)
   useEffect(() => {
     const media = window.matchMedia('(min-width: 761px)')
@@ -109,7 +116,7 @@ function Drawer({ section, lowCount, onClose, onNavigate }) {
       }}
     >
       <div className="drawer-head">
-        <Brand onHome={() => choose('dashboard')} />
+        <Brand workspaceName={workspaceName} onHome={() => choose('dashboard')} />
         <button
           className="icon-button"
           aria-label="Close navigation"
@@ -132,6 +139,7 @@ function Drawer({ section, lowCount, onClose, onNavigate }) {
 
 export default function Navigation({
   section,
+  workspaceName = 'StockRoom',
   lowCount,
   onNavigate,
   mobileOpen,
@@ -221,7 +229,7 @@ export default function Navigation({
         }}
       >
         <div className="sidebar-brand">
-          <Brand onHome={() => onNavigate('dashboard')} />
+          <Brand workspaceName={workspaceName} onHome={() => onNavigate('dashboard')} />
         </div>
         <NavigationItems
           section={section}
@@ -251,6 +259,7 @@ export default function Navigation({
           <Drawer
             key="navigation"
             section={section}
+            workspaceName={workspaceName}
             lowCount={lowCount}
             onNavigate={onNavigate}
             onClose={onCloseMobile}

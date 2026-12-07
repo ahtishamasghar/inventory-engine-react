@@ -3,12 +3,14 @@ import { getSectionMeta } from '../navigation.js'
 
 export default function WorkspaceBar({
   section,
+  workspaceName = 'StockRoom',
   configured,
   loading,
   error,
   mobileOpen,
   onMenu,
 }) {
+  const brand = (workspaceName || '').trim() || 'StockRoom'
   const meta = getSectionMeta(section)
   const status = !configured
     ? 'Setup required'
@@ -32,7 +34,7 @@ export default function WorkspaceBar({
         >
           <Menu size={20} />
         </button>
-        <span className="workspace-brand">StockRoom</span>
+        <span className="workspace-brand">{brand}</span>
         <span className="breadcrumb">
           <PanelsTopLeft size={15} />
           <span>Workspace</span>

@@ -1,53 +1,41 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Check, LoaderCircle, SlidersHorizontal } from 'lucide-react'
 import { m } from 'motion/react'
 import { MAX_INTEGER, settingsPayload, validateSettings } from '../domain.js'
 import { rise } from '../motion.js'
 import PageHeader from '../components/PageHeader.jsx'
 
-export default function SettingsPage({ api, onNotice }) {
-  const [values, setValues] = useState(null)
-  const [savedValues, setSavedValues] = useState(null)
-  const [loading, setLoading] = useState(true)
+function toFormValues(settings) {
+  return {
+    workspaceName: settings.workspaceName,
+    currencyLabel: settings.currencyLabel,
+    defaultMinStock: String(settings.defaultMinStock),
+    lowStockAlertsEnabled: settings.lowStockAlertsEnabled,
+  }
+}
+
+export default function SettingsPage({
+  api,
+  settings,
+  loading,
+  loaded,
+  loadError,
+  onRetry,
+  onNotice,
+  onSettingsSaved,
+}) {
+  const savedValues = useMemo(() => toFormValues(settings), [settings])
+  const [values, setValues] = useState(savedValues)
   const [saving, setSaving] = useState(false)
-  const [loadError, setLoadError] = useState('')
   const [saveError, setSaveError] = useState('')
   const [errors, setErrors] = useState({})
-  const requestRef = useRef(null)
-
-  const loadSettings = useCallback(async () => {
-    requestRef.current?.abort()
-    const controller = new AbortController()
-    requestRef.current = controller
-    setLoading(true)
-    setLoadError('')
-    try {
-      const data = await api.settings.get(controller.signal)
-      if (!controller.signal.aborted) {
-        const normalized = {
-          workspaceName: data.workspaceName,
-          currencyLabel: data.currencyLabel,
-          defaultMinStock: String(data.defaultMinStock),
-          lowStockAlertsEnabled: data.lowStockAlertsEnabled,
-        }
-        setValues(normalized)
-        setSavedValues(normalized)
-      }
-    } catch (err) {
-      if (!controller.signal.aborted) setLoadError(err.message)
-    } finally {
-      if (!controller.signal.aborted) setLoading(false)
-    }
-  }, [api])
 
   useEffect(() => {
-    loadSettings()
-    return () => requestRef.current?.abort()
-  }, [loadSettings])
+    setValues(savedValues)
+  }, [savedValues])
 
   const dirty =
-    values &&
-    savedValues &&
+    loaded &&
     (values.workspaceName !== savedValues.workspaceName ||
       values.currencyLabel !== savedValues.currencyLabel ||
       values.defaultMinStock !== savedValues.defaultMinStock ||
@@ -63,14 +51,7 @@ export default function SettingsPage({ api, onNotice }) {
     setSaveError('')
     try {
       const persisted = await api.settings.update(settingsPayload(values))
-      const normalized = {
-        workspaceName: persisted.workspaceName,
-        currencyLabel: persisted.currencyLabel,
-        defaultMinStock: String(persisted.defaultMinStock),
-        lowStockAlertsEnabled: persisted.lowStockAlertsEnabled,
-      }
-      setValues(normalized)
-      setSavedValues(normalized)
+      onSettingsSaved?.(persisted)
       onNotice({ message: 'Workspace settings saved.' })
     } catch (err) {
       setSaveError(err.message)
@@ -101,25 +82,26 @@ export default function SettingsPage({ api, onNotice }) {
           </div>
         </div>
 
-        {loading && !values ? (
+        {loading && !loaded ? (
           <div className="loading-state" role="status">
             <h3>Loading workspace settings</h3>
             <p>Fetching persisted configuration from your API.</p>
           </div>
-        ) : loadError && !values ? (
+        ) : loadError && !loaded ? (
           <div className="empty-state">
             <h3>Could not load settings</h3>
             <p>{loadError}</p>
             <button
               type="button"
               className="button secondary"
-              onClick={loadSettings}
+              onClick={onRetry}
+              disabled={loading}
             >
               Retry
             </button>
           </div>
         ) : (
-          values && (
+          loaded && (
             <form className="settings-form" onSubmit={submit} noValidate>
               <div className="form-grid">
                 <div className="field">

@@ -19,6 +19,7 @@ function isRenderableCarton(carton) {
 
 export default function QrCodesPage({
   api,
+  workspaceName = 'StockRoom',
   onOpenReceiving,
   onOpenVerification,
 }) {
@@ -350,7 +351,7 @@ export default function QrCodesPage({
             key={`print-${printState.batchId}-${c.cartonUid}`}
           >
             <header className="qr-print-header">
-              <strong>StockRoom</strong>
+              <strong>{(workspaceName || '').trim() || 'StockRoom'}</strong>
               <span>Carton Label</span>
             </header>
             <div className="qr-print-content">

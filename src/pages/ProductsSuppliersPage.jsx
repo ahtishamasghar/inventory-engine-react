@@ -128,6 +128,7 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
     submitSearch,
     showAll,
     selectView,
+    refreshView,
     openEditor,
     openNewEditor,
     confirmDelete,
@@ -138,7 +139,7 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
       <PageHeader
         title="Products & Suppliers"
         updated={updated}
-        error={error || supplierError}
+        error={error || supplierError || skuError}
       />
       <m.section
         variants={rise}
@@ -286,15 +287,49 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
 
         {tab === 'suppliers' ? (
           <>
-            {supplierError && (
-              <p className="inline-error" role="alert">
-                {supplierError}
-              </p>
+            {supplierError && suppliers !== null && (
+              <div
+                className="inline-error"
+                role="alert"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span>{supplierError}</span>
+                <button
+                  type="button"
+                  className="button small secondary"
+                  disabled={loadingSuppliers}
+                  onClick={loadSuppliers}
+                >
+                  Retry
+                </button>
+              </div>
             )}
             {loadingSuppliers && suppliers === null ? (
               <div className="loading-state" role="status">
                 <h3>Loading suppliers</h3>
                 <p>Fetching vendor records from your API.</p>
+              </div>
+            ) : supplierError && suppliers === null ? (
+              <div className="empty-state" role="alert">
+                <span className="empty-icon">
+                  <Factory size={25} strokeWidth={1.6} />
+                </span>
+                <h3>Could not load suppliers</h3>
+                <p>{supplierError}</p>
+                <button
+                  type="button"
+                  className="button small primary"
+                  disabled={loadingSuppliers}
+                  onClick={loadSuppliers}
+                >
+                  Retry
+                </button>
               </div>
             ) : suppliers && suppliers.length > 0 ? (
               <div className="table-wrap">
@@ -377,15 +412,49 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
           </>
         ) : tab === 'skus' ? (
           <>
-            {skuError && (
-              <p className="inline-error" role="alert">
-                {skuError}
-              </p>
+            {skuError && skus !== null && (
+              <div
+                className="inline-error"
+                role="alert"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span>{skuError}</span>
+                <button
+                  type="button"
+                  className="button small secondary"
+                  disabled={loadingSkus}
+                  onClick={loadSkus}
+                >
+                  Retry
+                </button>
+              </div>
             )}
             {loadingSkus && skus === null ? (
               <div className="loading-state" role="status">
                 <h3>Loading SKUs</h3>
                 <p>Fetching supplier SKU mappings from SQLite.</p>
+              </div>
+            ) : skuError && skus === null ? (
+              <div className="empty-state" role="alert">
+                <span className="empty-icon">
+                  <Package size={25} strokeWidth={1.6} />
+                </span>
+                <h3>Could not load SKUs</h3>
+                <p>{skuError}</p>
+                <button
+                  type="button"
+                  className="button small primary"
+                  disabled={loadingSkus}
+                  onClick={loadSkus}
+                >
+                  Retry
+                </button>
               </div>
             ) : skus && skus.length > 0 ? (
               <div className="table-wrap">
@@ -450,6 +519,29 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
               onSubmit={submitSearch}
               onView={selectView}
             />
+            {error && (
+              <div
+                className="inline-error"
+                role="alert"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="button small secondary"
+                  disabled={loading}
+                  onClick={refreshView}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
             <ProductTable
               products={rows}
               loading={loading}

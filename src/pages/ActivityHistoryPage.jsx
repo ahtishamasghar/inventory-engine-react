@@ -120,16 +120,50 @@ export default function ActivityHistoryPage({ api }) {
           </div>
         </div>
 
-        {error && (
-          <p className="inline-error" role="alert">
-            {error}
-          </p>
+        {error && data !== null && (
+          <div
+            className="inline-error"
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              className="button small secondary"
+              disabled={loading}
+              onClick={() => loadActivity(page, department, entityType)}
+            >
+              Retry
+            </button>
+          </div>
         )}
 
         {loading && data === null ? (
           <div className="loading-state" role="status">
             <h3>Loading activity history</h3>
             <p>Fetching audit records from SQLite.</p>
+          </div>
+        ) : error && data === null ? (
+          <div className="empty-state" role="alert">
+            <span className="empty-icon">
+              <History size={25} strokeWidth={1.6} />
+            </span>
+            <h3>Could not load activity history</h3>
+            <p>{error}</p>
+            <button
+              type="button"
+              className="button small primary"
+              disabled={loading}
+              onClick={() => loadActivity(page, department, entityType)}
+            >
+              Retry
+            </button>
           </div>
         ) : items.length > 0 ? (
           <>

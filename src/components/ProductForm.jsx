@@ -12,7 +12,12 @@ const fields = [
   ['minStock', 'Minimum Stock', 'number', '0'],
 ]
 
-export default function ProductForm({ product, onClose, onSave }) {
+export default function ProductForm({
+  product,
+  defaultMinStock = 5,
+  onClose,
+  onSave,
+}) {
   const editing = Boolean(product)
   const [values, setValues] = useState(
     product || {
@@ -21,7 +26,7 @@ export default function ProductForm({ product, onClose, onSave }) {
       category: '',
       price: '',
       quantity: '',
-      minStock: '',
+      minStock: defaultMinStock != null ? String(defaultMinStock) : '5',
     },
   )
   const [errors, setErrors] = useState({})

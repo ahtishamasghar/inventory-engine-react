@@ -240,16 +240,50 @@ export default function ReceivingDepartmentPage({
           </span>
         </div>
 
-        {error && (
-          <p className="inline-error" role="alert">
-            {error}
-          </p>
+        {error && cartons !== null && (
+          <div
+            className="inline-error"
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              className="button small secondary"
+              disabled={loading}
+              onClick={loadQueue}
+            >
+              Retry
+            </button>
+          </div>
         )}
 
         {loading && cartons === null ? (
           <div className="loading-state" role="status">
             <h3>Loading receiving queue</h3>
             <p>Fetching expected and partially received cartons.</p>
+          </div>
+        ) : error && cartons === null ? (
+          <div className="empty-state" role="alert">
+            <span className="empty-icon">
+              <PackageCheck size={25} strokeWidth={1.6} />
+            </span>
+            <h3>Could not load receiving queue</h3>
+            <p>{error}</p>
+            <button
+              type="button"
+              className="button small primary"
+              disabled={loading}
+              onClick={loadQueue}
+            >
+              Retry
+            </button>
           </div>
         ) : filtered.length > 0 ? (
           <div className="table-wrap">
