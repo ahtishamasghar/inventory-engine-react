@@ -196,9 +196,9 @@ test('Products & Suppliers CRUD, Settings persistence, and Activity History pagi
   )
   await expect(page.getByText('Nordic Supply', { exact: true })).toHaveCount(0)
 
-  // Switch to Products tab reuses existing ProductTable
-  await activate(page.getByRole('tab', { name: 'Products' }))
-  await expect(page.getByText('Field notebook')).toBeVisible()
+  // Duplicate Products catalog tab is removed; SKUs tab remains available
+  await expect(page.getByRole('tab', { name: 'Products' })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'SKUs' })).toBeVisible()
 
   // 2. Settings: validation, save, and reload persistence
   await page.goto('./#settings')
@@ -247,7 +247,7 @@ test('Products & Suppliers tabs and Activity History handle initial load failure
 
   let suppliersMode = 'fail'
   let skusMode = 'fail'
-  let productsMode = 'fail'
+  let productsMode = 'ok'
   let activityMode = 'fail'
 
   const sampleSuppliers = [
@@ -295,7 +295,9 @@ test('Products & Suppliers tabs and Activity History handle initial load failure
   ]
 
   await Promise.all([
-    page.route('**/api/products*', (route) => {
+    page.route(
+      (url) => url.pathname.startsWith('/api/products'),
+      (route) => {
       if (productsMode === 'fail') {
         return route.fulfill({ status: 503, body: 'Products backend offline' })
       }
@@ -402,21 +404,8 @@ test('Products & Suppliers tabs and Activity History handle initial load failure
   await expect(card.getByRole('alert')).toHaveCount(0)
   await expect(page.getByText('Apex Supply', { exact: true })).toBeVisible()
 
-  // 2. Products tab initial failure -> retry -> refresh failure preserves rows
-  await activate(page.getByRole('tab', { name: 'Products' }))
-  await expect(card.getByRole('alert')).toContainText('Products backend offline')
-  productsMode = 'ok'
-  await activate(card.getByRole('button', { name: 'Retry', exact: true }))
-  await expect(page.getByText('Steel Bolt')).toBeVisible()
-
-  productsMode = 'fail'
-  await activate(page.getByRole('button', { name: 'Sort by ID' }))
-  await expect(card.getByRole('alert')).toContainText('Products backend offline')
-  await expect(page.getByText('Steel Bolt')).toBeVisible()
-  productsMode = 'ok'
-  await activate(card.getByRole('button', { name: 'Retry', exact: true }))
-  await expect(card.getByRole('alert')).toHaveCount(0)
-  await expect(page.getByText('Steel Bolt')).toBeVisible()
+  // 2. Duplicate Products tab is not rendered on Products & Suppliers
+  await expect(page.getByRole('tab', { name: 'Products' })).toHaveCount(0)
 
   // 3. SKUs tab initial failure -> retry -> refresh failure preserves rows
   await activate(page.getByRole('tab', { name: 'SKUs' }))
@@ -485,7 +474,9 @@ test('Shared settings lifecycle connects workspaceName, defaultMinStock, and low
   ]
 
   await Promise.all([
-    page.route('**/api/products*', (route) => {
+    page.route(
+      (url) => url.pathname.startsWith('/api/products'),
+      (route) => {
       if (route.request().method() === 'POST') {
         const created = route.request().postDataJSON()
         products.push(created)
@@ -531,9 +522,10 @@ test('Shared settings lifecycle connects workspaceName, defaultMinStock, and low
     await expect(page.locator('.dock .nav-count')).toHaveText('1')
   }
   await expect(page.getByTestId('low-stock')).toContainText('1')
-  await expect(page.getByText('Low stock').first()).toBeVisible()
 
   // New product uses fallback defaultMinStock (5); editing preserves existing minStock (2)
+  await page.goto('./#inventory')
+  await expect(page.getByText('Low stock').first()).toBeVisible()
   await activate(page.getByRole('button', { name: 'Add Product' }))
   await expect(page.getByRole('dialog').getByLabel('Minimum Stock')).toHaveValue('5')
   await activate(page.getByRole('dialog').getByRole('button', { name: 'Cancel' }))
@@ -568,8 +560,8 @@ test('Shared settings lifecycle connects workspaceName, defaultMinStock, and low
   // Dashboard metrics, product status pills, and Stock watch remain intact & accessible
   await page.goto('./#dashboard')
   await expect(page.getByTestId('low-stock')).toContainText('1')
-  await expect(page.getByText('Low stock').first()).toBeVisible()
   await activate(page.getByRole('button', { name: 'View low stock products' }))
+  await expect(page.getByText('Low stock').first()).toBeVisible()
   await expect(page.getByText('Copper Valve')).toBeVisible()
 
   // New product prefills defaultMinStock=0 and supports manual override; existing product stays at minStock=2

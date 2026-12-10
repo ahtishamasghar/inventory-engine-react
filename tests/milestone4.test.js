@@ -19,6 +19,9 @@ test('Milestone 4 domain validation enforces SKU, receiving, and verification bo
   assert.notEqual(validateReceiveQty('0'), '')
   assert.notEqual(validateReceiveQty('-1'), '')
   assert.equal(validateReceiveQty('6'), '')
+  assert.equal(validateReceiveQty('4', 4), '')
+  assert.match(validateReceiveQty('5', 4), /at most 4 remaining/)
+  assert.match(validateReceiveQty('1', 0), /already reached/i)
 
   assert.equal(
     validateVerification({ approvedQty: '0', rejectedQty: '0', discrepantQty: '0' }, 5).form !== undefined,

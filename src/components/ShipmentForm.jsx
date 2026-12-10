@@ -183,24 +183,40 @@ export default function ShipmentForm({
                   )
                 })}
               </select>
-              <input
-                aria-label={`Line item ${idx + 1} expected quantity`}
-                type="number"
-                min={1}
-                placeholder="Qty"
-                value={item.expectedQty}
-                disabled={busy}
-                onChange={(e) => updateItem(idx, { expectedQty: e.target.value })}
-              />
-              <input
-                aria-label={`Line item ${idx + 1} carton count`}
-                type="number"
-                min={1}
-                placeholder="Cartons"
-                value={item.cartonCount}
-                disabled={busy}
-                onChange={(e) => updateItem(idx, { cartonCount: e.target.value })}
-              />
+              <div className="shipment-item-field">
+                <label htmlFor={`shipment-item-qty-${idx}`}>
+                  Quantity (Units)
+                </label>
+                <input
+                  id={`shipment-item-qty-${idx}`}
+                  aria-label={`Line item ${idx + 1} expected quantity`}
+                  type="number"
+                  min={1}
+                  placeholder="Qty"
+                  value={item.expectedQty}
+                  disabled={busy}
+                  onChange={(e) =>
+                    updateItem(idx, { expectedQty: e.target.value })
+                  }
+                />
+              </div>
+              <div className="shipment-item-field">
+                <label htmlFor={`shipment-item-cartons-${idx}`}>
+                  Number of Cartons
+                </label>
+                <input
+                  id={`shipment-item-cartons-${idx}`}
+                  aria-label={`Line item ${idx + 1} carton count`}
+                  type="number"
+                  min={1}
+                  placeholder="Cartons"
+                  value={item.cartonCount}
+                  disabled={busy}
+                  onChange={(e) =>
+                    updateItem(idx, { cartonCount: e.target.value })
+                  }
+                />
+              </div>
               {items.length > 1 && (
                 <button
                   type="button"

@@ -26,6 +26,9 @@ async function mockInventoryApi(page) {
     page.route('**/api/products**', (route) =>
       route.fulfill({ json: { products: sampleProducts } }),
     ),
+    page.route('**/api/products/lowest-stock', (route) =>
+      route.fulfill({ json: { products: [sampleProducts[1]] } }),
+    ),
     page.route('**/api/suppliers**', (route) =>
       route.fulfill({ json: { suppliers: [] } }),
     ),
@@ -198,4 +201,43 @@ test('all 11 navigation sections, hash sync, refresh, back/forward and accessibi
 
   expect(pageErrors).toEqual([])
   expect(consoleErrors).toEqual([])
+})
+
+test('Dashboard and Inventory have distinct responsibilities and Check Lowest Stock navigates to Inventory', async ({
+  page,
+}) => {
+  await mockInventoryApi(page)
+  await page.goto('./#dashboard')
+
+  // Dashboard shows KPI cards + StockInsights, without ProductTable or Add Product
+  await expect(page.getByTestId('total-products')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Stock health' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Stock review' })).toBeVisible()
+  await expect(page.locator('.inventory-card')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Add Product', exact: true })).toHaveCount(0)
+
+  // Check Lowest Stock navigates to #inventory with lowest-stock filter active
+  await page.getByRole('button', { name: 'Check Lowest Stock' }).click()
+  await expect(page).toHaveURL(/#inventory$/)
+  await expect(page.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible()
+  await expect(page.locator('.stats-grid')).toHaveCount(0)
+  await expect(page.locator('.insights-grid')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Add Product', exact: true })).toBeVisible()
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+
+  // Browser back & forward preserve Dashboard -> Inventory lowest-stock flow
+  await page.goBack()
+  await expect(page).toHaveURL(/#dashboard$/)
+  await expect(page.getByTestId('total-products')).toBeVisible()
+  await expect(page.locator('.inventory-card')).toHaveCount(0)
+
+  await page.goForward()
+  await expect(page).toHaveURL(/#inventory$/)
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+
+  // Stock Watch remains a filtered product table without Dashboard KPIs
+  await page.goto('./#stock-watch')
+  await expect(page.getByRole('heading', { name: 'Stock watch', exact: true })).toBeVisible()
+  await expect(page.locator('.stats-grid')).toHaveCount(0)
+  await expect(page.getByRole('table')).toBeVisible()
 })

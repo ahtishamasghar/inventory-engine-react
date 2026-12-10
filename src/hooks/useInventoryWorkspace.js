@@ -50,13 +50,17 @@ export function useInventoryWorkspace(api, onNotice) {
         if (nextView === 'low') result = products.filter(isLow)
         if (nextView === 'name')
           result = await api.searchByName(id, controller.signal)
-        if (nextView === 'lowest' || nextView === 'search') {
+        if (nextView === 'lowest') {
           try {
-            result = [
-              await (nextView === 'lowest'
-                ? api.lowest(controller.signal)
-                : api.search(id, controller.signal)),
-            ]
+            result = await api.lowest(controller.signal)
+          } catch (err) {
+            if (err.status === 404) result = []
+            else throw err
+          }
+        }
+        if (nextView === 'search') {
+          try {
+            result = [await api.search(id, controller.signal)]
           } catch (err) {
             if (err.status === 404) result = []
             else throw err

@@ -195,6 +195,14 @@ test('Milestone 4 inbound flow: Shipment -> Partial Receiving -> Verification up
   await activate(page.getByRole('dialog').getByRole('button', { name: 'Confirm Receipt' }))
   await expect(page.getByText('partially_received', { exact: true })).toBeVisible()
 
+  // Over-receiving beyond remaining expected quantity (4 remaining) is blocked client-side
+  await activate(page.getByRole('button', { name: 'Receive Carton: CTN-0001-0001-001' }))
+  await expect(page.getByLabel('Units Received Now')).toHaveAttribute('max', '4')
+  await page.getByLabel('Units Received Now').fill('5')
+  await activate(page.getByRole('dialog').getByRole('button', { name: 'Confirm Receipt' }))
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Enter at most 4 remaining unit(s).')
+  await activate(page.getByRole('dialog').getByRole('button', { name: 'Cancel' }))
+
   // 3. Partial Verification (approved=4, rejected=1, discrepant=1)
   await page.goto('./#verification')
   await expect(page.getByText('CTN-0001-0001-001', { exact: true })).toBeVisible()

@@ -6,19 +6,15 @@ import {
   Package,
   Pencil,
   Plus,
-  Table2,
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
 import { m } from 'motion/react'
 import { number } from '../domain.js'
-import { viewLabels } from '../hooks/useInventoryWorkspace.js'
 import { rise } from '../motion.js'
 import AnimatedNumber from '../components/AnimatedNumber.jsx'
 import Dialog from '../components/Dialog.jsx'
-import InventoryToolbar from '../components/InventoryToolbar.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import ProductTable from '../components/ProductTable.jsx'
 import SkuForm from '../components/SkuForm.jsx'
 import SupplierForm from '../components/SupplierForm.jsx'
 
@@ -112,27 +108,7 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
     }
   }
 
-  const {
-    all,
-    rows,
-    view,
-    stats,
-    loading,
-    error,
-    search,
-    searchMode,
-    activeSearch,
-    searchError,
-    updated,
-    queueSearch,
-    submitSearch,
-    showAll,
-    selectView,
-    refreshView,
-    openEditor,
-    openNewEditor,
-    confirmDelete,
-  } = workspace
+  const { all, stats, error, updated } = workspace
 
   return (
     <>
@@ -192,15 +168,11 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
         <div className="inventory-heading">
           <div className="inventory-title">
             <span className="section-icon">
-              {tab === 'suppliers' ? <Factory size={19} /> : <Table2 size={19} />}
+              {tab === 'suppliers' ? <Factory size={19} /> : <Package size={19} />}
             </span>
             <div>
               <h2 id="catalog-section-heading">
-                {tab === 'suppliers'
-                  ? 'Suppliers Directory'
-                  : tab === 'skus'
-                    ? 'Product SKUs'
-                    : 'Product Catalog'}
+                {tab === 'suppliers' ? 'Suppliers Directory' : 'Product SKUs'}
               </h2>
               <p className="showing-summary">
                 {tab === 'suppliers'
@@ -209,22 +181,16 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
                     : suppliers === null
                       ? '— suppliers'
                       : `${number(suppliers.length)} ${suppliers.length === 1 ? 'supplier' : 'suppliers'}`
-                  : tab === 'skus'
-                    ? loadingSkus
-                      ? 'Updating…'
-                      : skus === null
-                        ? '— SKUs'
-                        : `${number(skus.length)} ${skus.length === 1 ? 'SKU' : 'SKUs'}`
-                    : loading
-                      ? 'Updating…'
-                      : all === null
-                        ? '— items'
-                        : `${number(rows.length)} ${rows.length === 1 ? 'item' : 'items'}`}
+                  : loadingSkus
+                    ? 'Updating…'
+                    : skus === null
+                      ? '— SKUs'
+                      : `${number(skus.length)} ${skus.length === 1 ? 'SKU' : 'SKUs'}`}
               </p>
             </div>
           </div>
           <div className="department-actions">
-            <div className="segmented-tabs" role="tablist" aria-label="Catalog views">
+            <div className="segmented-tabs" role="tablist" aria-label="Supplier views">
               <button
                 type="button"
                 role="tab"
@@ -243,15 +209,6 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
               >
                 SKUs
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'products'}
-                className={`button small ${tab === 'products' ? 'primary' : 'secondary'}`}
-                onClick={() => setTab('products')}
-              >
-                Products
-              </button>
             </div>
             {tab === 'suppliers' ? (
               <button
@@ -262,7 +219,7 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
                 <Plus size={17} />
                 Add Supplier
               </button>
-            ) : tab === 'skus' ? (
+            ) : (
               <button
                 type="button"
                 className="button primary"
@@ -271,15 +228,6 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
               >
                 <Plus size={17} />
                 Add SKU
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="button primary"
-                onClick={openNewEditor}
-              >
-                <Plus size={17} />
-                Add Product
               </button>
             )}
           </div>
@@ -410,7 +358,7 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
               </div>
             )}
           </>
-        ) : tab === 'skus' ? (
+        ) : (
           <>
             {skuError && skus !== null && (
               <div
@@ -506,65 +454,6 @@ export default function ProductsSuppliersPage({ api, workspace, onNotice }) {
                 </button>
               </div>
             )}
-          </>
-        ) : (
-          <>
-            <InventoryToolbar
-              view={view}
-              loading={loading}
-              search={search}
-              searchMode={searchMode}
-              searchError={searchError}
-              onSearchChange={queueSearch}
-              onSubmit={submitSearch}
-              onView={selectView}
-            />
-            {error && (
-              <div
-                className="inline-error"
-                role="alert"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span>{error}</span>
-                <button
-                  type="button"
-                  className="button small secondary"
-                  disabled={loading}
-                  onClick={refreshView}
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-            <ProductTable
-              products={rows}
-              loading={loading}
-              loaded={all !== null}
-              failed={!!error}
-              onEdit={openEditor}
-              onDelete={confirmDelete}
-              query={activeSearch}
-              onAdd={openNewEditor}
-              onReset={showAll}
-              view={view}
-            />
-            <div className="table-footer">
-              <span role="status" aria-live="polite" aria-atomic="true">
-                {loading
-                  ? 'Updating inventory…'
-                  : all === null
-                    ? 'Waiting for inventory data'
-                    : view === 'all'
-                      ? `Showing ${number(rows.length)} of ${number(all.length)} products`
-                      : `${viewLabels[view]} · ${number(rows.length)} ${rows.length === 1 ? 'result' : 'results'}`}
-              </span>
-            </div>
           </>
         )}
       </m.section>

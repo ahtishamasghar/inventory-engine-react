@@ -29,6 +29,7 @@ try {
     await page.getByTestId('total-products').textContent(),
     String(before.products.length),
   )
+  await page.getByRole('button', { name: 'Inventory', exact: true }).click()
   await page
     .getByRole('button', { name: 'Add Product', exact: true })
     .first()
@@ -125,11 +126,12 @@ try {
   await page.getByRole('button', { name: 'Lowest Stock', exact: true }).click()
   const lowest = await (await lowestResponse).json()
   const all = await (await fetch(`${base}/products`)).json()
-  assert.equal(
-    lowest.quantity,
-    Math.min(...all.products.map((p) => p.quantity)),
-  )
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
+  const expectedMinQty = Math.min(...all.products.map((p) => p.quantity))
+  assert.ok(Array.isArray(lowest.products) && lowest.products.length >= 1)
+  for (const item of lowest.products) {
+    assert.equal(item.quantity, expectedMinQty)
+  }
+  await page.getByRole('button', { name: 'Inventory', exact: true }).click()
   await page.getByRole('button', { name: `Delete Product: ${name}` }).click()
   await page
     .getByRole('dialog')
@@ -137,6 +139,7 @@ try {
     .click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
   assert.equal((await fetch(`${base}/products/${productId}`)).status, 404)
+  await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
   await expect(page.getByTestId('total-products')).toHaveText(
     String(before.products.length),
   )

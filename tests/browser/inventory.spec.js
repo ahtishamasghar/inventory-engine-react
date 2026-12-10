@@ -59,8 +59,19 @@ async function fixture(page) {
       return route.fulfill({
         json: { products: [...products].sort((a, b) => a.price - b.price) },
       })
-    if (path.endsWith('/lowest-stock'))
-      return route.fulfill({ json: products[1] })
+    if (path.endsWith('/lowest-stock')) {
+      const minQty = products.length
+        ? Math.min(...products.map((p) => p.quantity))
+        : null
+      return route.fulfill({
+        json: {
+          products:
+            minQty === null
+              ? []
+              : products.filter((p) => p.quantity === minQty),
+        },
+      })
+    }
     if (path.endsWith('/search')) {
       const name = new URL(req.url()).searchParams.get('name').toLowerCase()
       return route.fulfill({
@@ -101,8 +112,10 @@ test('dashboard, DSA operations, search and full-list totals', async ({
   await page.goto('./')
   await expect(page.getByTestId('total-products')).toHaveText('3')
   await expect(page.getByTestId('total-stock')).toHaveText('36')
-  await expect(page.getByTestId('showing-count')).toHaveText('3 items')
   await expect(page.getByTestId('low-stock')).toHaveText('2')
+  await navigate(page, 'Inventory')
+  await expect(page.getByTestId('showing-count')).toHaveText('3 items')
+  await expect(page.locator('.table-scroll')).toHaveCSS('opacity', '1')
   await page.getByRole('button', { name: 'Sort by ID', exact: true }).click()
   await expect(page.locator('tbody tr').first()).toContainText('Ceramic cup')
   await page.getByRole('button', { name: 'Sort by Price', exact: true }).click()
@@ -114,7 +127,6 @@ test('dashboard, DSA operations, search and full-list totals', async ({
   await page.getByLabel('Product ID to search').fill('11')
   await page.getByRole('button', { name: 'Search by ID' }).click()
   await expect(page.locator('tbody')).toContainText('Field notebook')
-  await expect(page.getByTestId('total-products')).toHaveText('3')
   await page.getByLabel('Product ID to search').fill('999')
   await page.getByRole('button', { name: 'Search by ID' }).click()
   await expect(
@@ -122,6 +134,8 @@ test('dashboard, DSA operations, search and full-list totals', async ({
   ).toBeVisible()
   await expect(page.getByTestId('showing-count')).toHaveText('0 items')
   await navigate(page, 'Dashboard')
+  await expect(page.getByTestId('total-products')).toHaveText('3')
+  await navigate(page, 'Inventory')
   await expect(page.locator('tbody tr')).toHaveCount(3)
   expect(calls).toEqual(
     expect.arrayContaining([
@@ -145,8 +159,8 @@ test('create, validate, cancel, edit and confirm deletion', async ({
   page,
 }) => {
   await fixture(page)
-  await page.goto('./')
-  await expect(page.getByTestId('total-products')).toHaveText('3')
+  await page.goto('./#inventory')
+  await expect(page.getByTestId('showing-count')).toHaveText('3 items')
   await page.getByRole('button', { name: 'Add Product', exact: true }).click()
   await page.getByRole('button', { name: 'Save Product' }).click()
   await expect(page.getByText('Enter a product name.')).toBeVisible()
@@ -163,19 +177,23 @@ test('create, validate, cancel, edit and confirm deletion', async ({
       .or(page.getByRole('spinbutton', { name: label, exact: true }))
       .fill(value)
   await page.getByRole('button', { name: 'Save Product' }).click()
-  await expect(page.getByTestId('total-products')).toHaveText('4')
+  await expect(page.getByTestId('showing-count')).toHaveText('4 items')
   const notice = page
     .getByRole('status')
     .filter({ hasText: 'Test basket added successfully.' })
   await expect(notice).toBeVisible()
   await notice.getByRole('button', { name: 'Dismiss notification' }).click()
   await expect(notice).toHaveCount(0)
-  await expect(page.getByTestId('low-stock')).toHaveText('3')
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Test basket' }),
+  ).toContainText('Low')
   await page.getByRole('button', { name: 'Edit Product: Test basket' }).click()
   await expect(page.locator('#field-id')).toBeDisabled()
   await page.getByLabel('Quantity', { exact: true }).fill('12')
   await page.getByRole('button', { name: 'Save Product' }).click()
-  await expect(page.getByTestId('total-stock')).toHaveText('48')
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Test basket' }),
+  ).toContainText('12')
   await page
     .getByRole('button', { name: 'Delete Product: Test basket' })
     .click()
@@ -188,7 +206,7 @@ test('create, validate, cancel, edit and confirm deletion', async ({
     .getByRole('dialog')
     .getByRole('button', { name: 'Delete Product', exact: true })
     .click()
-  await expect(page.getByTestId('total-products')).toHaveText('3')
+  await expect(page.getByTestId('showing-count')).toHaveText('3 items')
   await expect(page.locator('tbody')).not.toContainText('Test basket')
   await page.getByRole('button', { name: 'Add Product', exact: true }).click()
   await page.keyboard.press('Escape')
@@ -202,8 +220,8 @@ test('network and failed writes never display invented success', async ({
   page,
 }) => {
   await fixture(page)
-  await page.goto('./')
-  await expect(page.getByTestId('total-stock')).toHaveText('36')
+  await page.goto('./#inventory')
+  await expect(page.getByTestId('showing-count')).toHaveText('3 items')
   await page.route('**/api/products/4', (route) =>
     route.fulfill({ status: 500, body: 'Failed to save inventory' }),
   )
@@ -242,24 +260,32 @@ test('empty inventory and pending API request have distinct honest states', asyn
     await gate
     await route.fulfill({ json: { products: [] } })
   })
-  await page.goto('./')
+  await page.goto('./#inventory')
   await expect(page.getByText('Getting your inventory ready')).toBeVisible()
-  await expect(page.getByTestId('total-products')).toHaveText('—')
   await expect(page.getByTestId('showing-count')).toHaveText('Updating…')
   release()
-  await expect(page.getByTestId('total-products')).toHaveText('0')
   await expect(page.getByTestId('showing-count')).toHaveText('0 items')
   await expect(
     page.getByRole('heading', { name: 'A fresh start for your inventory' }),
   ).toBeVisible()
+  await navigate(page, 'Dashboard')
+  await expect(page.getByTestId('total-products')).toHaveText('0')
 })
 
 test('dashboard and product editor pass accessibility checks', async ({
   page,
 }) => {
   await fixture(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('./')
   await expect(page.getByTestId('total-products')).toHaveText('3')
+  const dashResults = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze()
+  expect(dashResults.violations).toEqual([])
+  await navigate(page, 'Inventory')
+  await expect(page.getByTestId('showing-count')).toHaveText('3 items')
+  await expect(page.locator('.table-scroll')).toHaveCSS('opacity', '1')
   for (const editor of [false, true]) {
     if (editor)
       await page
@@ -276,8 +302,7 @@ test('live name and ID search reset cleanly and preserve full inventory totals',
   page,
 }) => {
   const calls = await fixture(page)
-  await page.goto('./')
-  await expect(page.getByTestId('total-products')).toHaveText('3')
+  await page.goto('./#inventory')
   await page.getByLabel('Search mode').selectOption('name')
   await page.getByLabel('Product name to search').fill('CERAM')
   await expect(page.locator('tbody tr')).toHaveCount(1)
@@ -285,8 +310,6 @@ test('live name and ID search reset cleanly and preserve full inventory totals',
   await expect(
     page.getByRole('status').filter({ hasText: 'Name search results' }),
   ).toContainText('CERAM')
-  await expect(page.getByTestId('total-products')).toHaveText('3')
-  await expect(page.getByTestId('low-stock')).toHaveText('2')
   expect(calls).toContain('GET /api/products/search')
   await page.getByLabel('Product name to search').fill('missing product')
   await expect(
@@ -303,6 +326,9 @@ test('live name and ID search reset cleanly and preserve full inventory totals',
   await expect(page.getByRole('alert')).toContainText('Enter a product ID')
   expect(calls).not.toContain('GET /api/products/1.5')
   await navigate(page, 'Dashboard')
+  await expect(page.getByTestId('total-products')).toHaveText('3')
+  await expect(page.getByTestId('low-stock')).toHaveText('2')
+  await navigate(page, 'Inventory')
   await expect(page.locator('tbody tr')).toHaveCount(3)
   await expect(page.getByLabel('Product ID to search')).toHaveValue('')
 })
@@ -319,8 +345,7 @@ test('a superseded name search cannot overwrite a newer search or reset', async 
     await gate
     await route.fulfill({ json: { products: [initial[0]] } }).catch(() => {})
   })
-  await page.goto('./')
-  await expect(page.getByTestId('total-products')).toHaveText('3')
+  await page.goto('./#inventory')
   await page.getByLabel('Search mode').selectOption('name')
   const oldRequest = page.waitForRequest('**/api/products/search?name=old')
   await page.getByLabel('Product name to search').fill('old')
@@ -333,7 +358,7 @@ test('a superseded name search cannot overwrite a newer search or reset', async 
     page.getByRole('status').filter({ hasText: 'Name search results' }),
   ).toContainText('cup')
   await page.getByLabel('Product name to search').fill('notebook')
-  await navigate(page, 'Dashboard')
+  await navigate(page, 'Inventory')
   await expect(page.locator('tbody tr')).toHaveCount(3)
   // Beyond the debounce interval, the reset must still be the active view.
   await page.waitForTimeout(450)
@@ -361,22 +386,6 @@ test('project credits, source links, documentation and mobile table guidance', a
     page.getByRole('button', { name: 'Show All Products', exact: true }),
   ).toHaveCount(0)
   await expect(page.locator('.view-bar')).toHaveCount(0)
-  const currentHeading = page.getByRole('heading', {
-    name: 'Currently Showing',
-    exact: true,
-  })
-  await expect(currentHeading).toBeVisible()
-  await expect(page.locator('.count-chip')).toHaveCount(0)
-  const headingBox = await page.locator('.inventory-title').boundingBox()
-  const addBox = await page
-    .locator('.inventory-heading')
-    .getByRole('button', { name: 'Add Product', exact: true })
-    .boundingBox()
-  expect(
-    Math.abs(
-      headingBox.y + headingBox.height / 2 - addBox.y - addBox.height / 2,
-    ),
-  ).toBeLessThanOrEqual(1)
   await expect(page.locator('.sidebar-brand').getByRole('button')).toHaveCount(
     0,
   )
@@ -394,6 +403,23 @@ test('project credits, source links, documentation and mobile table guidance', a
   await expect(
     header.getByRole('button', { name: 'Explore the project' }),
   ).toBeVisible()
+  await navigate(page, 'Inventory')
+  const currentHeading = page.getByRole('heading', {
+    name: 'Currently Showing',
+    exact: true,
+  })
+  await expect(currentHeading).toBeVisible()
+  await expect(page.locator('.count-chip')).toHaveCount(0)
+  const headingBox = await page.locator('.inventory-title').boundingBox()
+  const addBox = await page
+    .locator('.inventory-heading')
+    .getByRole('button', { name: 'Add Product', exact: true })
+    .boundingBox()
+  expect(
+    Math.abs(
+      headingBox.y + headingBox.height / 2 - addBox.y - addBox.height / 2,
+    ),
+  ).toBeLessThanOrEqual(1)
   await expect(
     page
       .locator('.inventory-heading')
@@ -472,6 +498,12 @@ test('project credits, source links, documentation and mobile table guidance', a
         'Scroll horizontally to see all columns and product actions.',
       ),
     ).toBeVisible()
+  } else {
+    await page.mouse.move(600, 100)
+    await expect(page.locator('aside.dock')).toHaveAttribute(
+      'data-expanded',
+      'false',
+    )
   }
   await page
     .getByRole('button', { name: 'Explore the project', exact: true })
@@ -527,8 +559,6 @@ test('zero stock, precise prices and sort announcements survive stock-watch edit
   const cup = page.getByRole('row').filter({ hasText: 'Ceramic cup' })
   await expect(cup).toContainText('Out of stock')
   await expect(cup).toContainText('0.00001')
-  await expect(page.getByTestId('low-stock')).toHaveText('2')
-  await expect(page.getByTestId('total-stock')).toHaveText('34')
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze()
@@ -544,14 +574,16 @@ test('zero stock, precise prices and sort announcements survive stock-watch edit
   await expect(
     page.getByRole('columnheader', { name: 'Product', exact: true }),
   ).not.toHaveAttribute('aria-sort')
+  await navigate(page, 'Dashboard')
+  await expect(page.getByTestId('low-stock')).toHaveText('2')
+  await expect(page.getByTestId('total-stock')).toHaveText('34')
 })
 
 test('save and delete retain name search; selecting another view clears the input', async ({
   page,
 }) => {
   await fixture(page)
-  await page.goto('./')
-  await expect(page.getByTestId('total-products')).toHaveText('3')
+  await page.goto('./#inventory')
   await page.getByLabel('Search mode').selectOption('name')
   await page.getByLabel('Product name to search').fill('cup')
   await expect(page.locator('tbody tr')).toHaveCount(1)
@@ -562,7 +594,9 @@ test('save and delete retain name search; selecting another view clears the inpu
     page.getByRole('status').filter({ hasText: 'Name search results' }),
   ).toContainText('“cup” · 1 result')
   await expect(page.getByLabel('Product name to search')).toHaveValue('cup')
-  await expect(page.getByTestId('total-stock')).toHaveText('46')
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Ceramic cup' }),
+  ).toContainText('12')
   await page
     .getByRole('button', { name: 'Delete Product: Ceramic cup' })
     .click()
@@ -576,7 +610,6 @@ test('save and delete retain name search; selecting another view clears the inpu
   await expect(
     page.getByRole('status').filter({ hasText: 'Name search results' }),
   ).toContainText('“cup” · 0 results')
-  await expect(page.getByTestId('total-products')).toHaveText('2')
   await page.getByRole('button', { name: 'Sort by Price', exact: true }).click()
   await expect(page.getByLabel('Product name to search')).toHaveValue('')
   await expect(page.locator('tbody tr')).toHaveCount(2)
@@ -592,8 +625,7 @@ test('retry repeats a failed sort or name query while labeling the previous snap
       ? route.fulfill({ status: 503, body: 'Sort temporarily unavailable' })
       : route.fallback(),
   )
-  await page.goto('./')
-  await expect(page.getByTestId('total-products')).toHaveText('3')
+  await page.goto('./#inventory')
   await page.getByRole('button', { name: 'Sort by Price', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText(
     'Couldn’t load sorted by price',
@@ -723,13 +755,43 @@ test('navigation supports pinning, keyboard focus and touch dismissal', async ({
   }
 })
 
+test('Lowest Stock view displays all products tied at the global minimum quantity', async ({
+  page,
+}) => {
+  await fixture(page)
+  await page.goto('./#inventory')
+  await expect(page.getByTestId('showing-count')).toHaveText('3 items')
+  await page.getByRole('button', { name: 'Add Product', exact: true }).click()
+  for (const [label, value] of Object.entries({
+    'Product ID': '25',
+    'Product Name': 'Travel mug',
+    Category: 'Home',
+    Price: '14.5',
+    Quantity: '2',
+    'Minimum Stock': '4',
+  }))
+    await page
+      .getByRole('textbox', { name: label, exact: true })
+      .or(page.getByRole('spinbutton', { name: label, exact: true }))
+      .fill(value)
+  await page.getByRole('button', { name: 'Save Product' }).click()
+  await expect(page.getByTestId('showing-count')).toHaveText('4 items')
+
+  await page.getByRole('button', { name: 'Lowest Stock', exact: true }).click()
+  await expect(page.getByTestId('showing-count')).toHaveText('2 items')
+  await expect(page.locator('tbody tr')).toHaveCount(2)
+  await expect(page.locator('tbody')).toContainText('Ceramic cup')
+  await expect(page.locator('tbody')).toContainText('Travel mug')
+  await expect(page.locator('tbody')).not.toContainText('Field notebook')
+  await expect(page.locator('tbody')).not.toContainText('Desk tray')
+})
+
 test('reduced motion presents settled values and keyboard-operable dialogs', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await fixture(page)
-  await page.goto('./')
-  await expect(page.getByTestId('total-stock')).toHaveText('36')
+  await page.goto('./#inventory')
   const add = page.getByRole('button', { name: 'Add Product', exact: true })
   await add.focus()
   await page.keyboard.press('Enter')

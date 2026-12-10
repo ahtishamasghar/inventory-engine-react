@@ -21,9 +21,14 @@ test('formatPercent formats finite rates and handles null denominators safely', 
   assert.equal(formatPercent(1), '100%')
 })
 
-test('validateAnalyticsDateRange validates ISO format and range order', () => {
+test('validateAnalyticsDateRange validates ISO format, calendar dates, and range order', () => {
   assert.equal(validateAnalyticsDateRange('', ''), '')
   assert.equal(validateAnalyticsDateRange('2026-12-01', '2026-12-06'), '')
+  assert.equal(validateAnalyticsDateRange('2024-02-29', '2024-03-01'), '')
+  assert.match(validateAnalyticsDateRange('2026-02-29', ''), /YYYY-MM-DD/)
+  assert.match(validateAnalyticsDateRange('2026-13-01', ''), /YYYY-MM-DD/)
+  assert.match(validateAnalyticsDateRange('', '2026-04-31'), /YYYY-MM-DD/)
+  assert.match(validateAnalyticsDateRange('1969-12-31', ''), /YYYY-MM-DD/)
   assert.match(
     validateAnalyticsDateRange('2026-12-10', '2026-12-01'),
     /not be after/i,

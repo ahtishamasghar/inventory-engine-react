@@ -34,7 +34,7 @@ test('DSA queries use the exact Crow endpoints and retain server ordering', asyn
     calls.push(url)
     return new Response(
       JSON.stringify(
-        url.endsWith('/10') || url.endsWith('/lowest-stock')
+        url.endsWith('/10')
           ? product
           : { products: [product, { ...product, id: 2 }] },
       ),
@@ -47,7 +47,10 @@ test('DSA queries use the exact Crow endpoints and retain server ordering', asyn
   await api.sorted('id')
   await api.sorted('price')
   await api.search(10)
-  await api.lowest()
+  assert.deepEqual(
+    (await api.lowest()).map((p) => p.id),
+    [10, 2],
+  )
   assert.deepEqual(calls, [
     '/api/products',
     '/api/products/sorted-by-id',

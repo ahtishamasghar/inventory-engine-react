@@ -150,9 +150,13 @@ export default function ReceivingDepartmentPage({
     }
   }
 
+  const remainingExpected = selected
+    ? Math.max(0, selected.expectedQty - selected.receivedQty)
+    : 0
+
   async function submitReceive(event) {
     event.preventDefault()
-    const validation = validateReceiveQty(receivedQty)
+    const validation = validateReceiveQty(receivedQty, remainingExpected)
     if (validation) {
       setFormError(validation)
       return
@@ -377,7 +381,7 @@ export default function ReceivingDepartmentPage({
                   id="receive-qty"
                   type="number"
                   min={1}
-                  max={MAX_INTEGER}
+                  max={remainingExpected > 0 ? remainingExpected : 1}
                   value={receivedQty}
                   disabled={busy || Boolean(pendingReceives[selected.cartonUid])}
                   data-initial-focus

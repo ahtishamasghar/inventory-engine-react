@@ -773,11 +773,11 @@ export default function ReportsAnalyticsPage({ api }) {
                 </table>
               </div>
 
-              <div className="pagination-row">
+              <div className="table-footer">
                 <span className="showing-summary">
                   Page {movementPagination.page} of {Math.max(1, movementPagination.totalPages)} ({number(movementPagination.total)} total)
                 </span>
-                <div className="pagination-buttons">
+                <div className="department-actions">
                   <button
                     type="button"
                     className="button small secondary"

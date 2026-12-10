@@ -20,7 +20,6 @@ import ProductForm from './components/ProductForm.jsx'
 import ProjectDetails from './components/ProjectDetails.jsx'
 import WorkspaceBar from './components/WorkspaceBar.jsx'
 import ActivityHistoryPage from './pages/ActivityHistoryPage.jsx'
-import DepartmentView from './pages/DepartmentView.jsx'
 import InventoryWorkspacePage from './pages/InventoryWorkspacePage.jsx'
 import ProductsSuppliersPage from './pages/ProductsSuppliersPage.jsx'
 import QrCodesPage from './pages/QrCodesPage.jsx'
@@ -176,6 +175,17 @@ export default function App() {
     [selectView, showAll],
   )
 
+  const openLowestStock = useCallback(() => {
+    sectionRef.current = 'inventory'
+    const targetHash = getHashForSection('inventory')
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash
+    }
+    setSection('inventory')
+    setHandoffCarton(null)
+    selectView('lowest')
+  }, [selectView])
+
   const openCartonInDepartment = useCallback(
     (department, cartonUid) => {
       setHandoffCarton({ department, cartonUid })
@@ -253,6 +263,7 @@ export default function App() {
               section={section}
               workspace={workspace}
               onOpenLowStock={() => navigateTo('low')}
+              onOpenLowestStock={openLowestStock}
             />
           ) : section === 'catalog' ? (
             <ProductsSuppliersPage
@@ -316,12 +327,11 @@ export default function App() {
               }
             />
           ) : (
-            <DepartmentView
-              section={section}
-              stats={stats}
-              updated={updated}
-              error={error}
-              onNavigate={navigateTo}
+            <InventoryWorkspacePage
+              section="dashboard"
+              workspace={workspace}
+              onOpenLowStock={() => navigateTo('low')}
+              onOpenLowestStock={openLowestStock}
             />
           )}
         </main>

@@ -167,8 +167,7 @@ export function createApi(base, fetcher = globalThis.fetch) {
       assertProduct(await request(`/products/${id}`, { signal })),
     searchByName: (name, signal) =>
       list(`/search?name=${encodeURIComponent(name.trim())}`, signal),
-    lowest: async (signal) =>
-      assertProduct(await request('/products/lowest-stock', { signal })),
+    lowest: (signal) => list('/lowest-stock', signal),
     save: (product, editing) =>
       request(`/products${editing ? `/${product.id}` : ''}`, {
         method: editing ? 'PUT' : 'POST',
@@ -182,8 +181,6 @@ export function createApi(base, fetcher = globalThis.fetch) {
           throw new ApiError('The API returned an invalid supplier list.')
         return data.suppliers.map(assertSupplier)
       },
-      get: async (id, signal) =>
-        assertSupplier(await request(`/suppliers/${id}`, { signal })),
       save: async (supplier, editing) => {
         const text = await request(
           `/suppliers${editing ? `/${supplier.id}` : ''}`,
@@ -296,16 +293,6 @@ export function createApi(base, fetcher = globalThis.fetch) {
           throw new ApiError('The API returned an invalid carton lookup response.')
         }
         return data
-      },
-    },
-    movements: {
-      list: async ({ productId = null, limit = 50 } = {}, signal) => {
-        const params = new URLSearchParams({ limit: String(limit) })
-        if (productId != null) params.set('productId', String(productId))
-        const data = await request(`/movements?${params.toString()}`, { signal })
-        if (!Array.isArray(data.movements))
-          throw new ApiError('The API returned an invalid movements list.')
-        return data.movements
       },
     },
     analytics: {

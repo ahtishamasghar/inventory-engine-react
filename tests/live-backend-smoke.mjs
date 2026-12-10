@@ -225,8 +225,34 @@ try {
 
   const minHeapLowest = await request('/products/lowest-stock')
   assertStatus(minHeapLowest, 200, 'MinHeap GET /products/lowest-stock')
-  assert.equal(minHeapLowest.json.id, 102)
-  assert.equal(minHeapLowest.json.quantity, 2)
+  assert.ok(Array.isArray(minHeapLowest.json.products))
+  assert.deepEqual(
+    minHeapLowest.json.products.map((p) => p.id),
+    [102],
+  )
+  assert.equal(minHeapLowest.json.products[0].quantity, 2)
+
+  // Verify MinHeap returns all tied minimum products without mutating state
+  assertStatus(
+    await request('/products', {
+      method: 'POST',
+      body: { id: 108, name: 'Tie Bolt', category: 'Fasteners', price: 3.5, quantity: 2, minStock: 5 },
+    }),
+    201,
+    'POST /products 108 (tied minimum)',
+  )
+  const minHeapTied = await request('/products/lowest-stock')
+  assertStatus(minHeapTied, 200, 'MinHeap GET /products/lowest-stock (tied)')
+  assert.deepEqual(
+    minHeapTied.json.products.map((p) => p.id).sort((a, b) => a - b),
+    [102, 108],
+  )
+  assert.ok(minHeapTied.json.products.every((p) => p.quantity === 2))
+  assertStatus(
+    await request('/products/108', { method: 'DELETE' }),
+    200,
+    'DELETE /products/108',
+  )
 
   // 2. Suppliers & SKUs
   const supA = await request('/suppliers', {
@@ -538,8 +564,11 @@ try {
 
   const persistedHeap = await request('/products/lowest-stock')
   assertStatus(persistedHeap, 200, 'MinHeap GET /products/lowest-stock after restart')
-  assert.equal(persistedHeap.json.id, 102)
-  assert.equal(persistedHeap.json.quantity, 2)
+  assert.deepEqual(
+    persistedHeap.json.products.map((p) => p.id),
+    [102],
+  )
+  assert.equal(persistedHeap.json.products[0].quantity, 2)
 
   const persistedMovements = await request('/movements?productId=101')
   assertStatus(persistedMovements, 200, 'GET /movements after restart')

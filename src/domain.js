@@ -19,15 +19,36 @@ export function formatPercent(rate) {
   return `${Math.round(Number(rate) * 1000) / 10}%`
 }
 
+function isValidIsoCalendarDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  if (year < 1970 || year > 9999 || month < 1 || month > 12) return false
+  const isLeap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const daysInMonth = [
+    31,
+    isLeap ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ][month - 1]
+  return day >= 1 && day <= daysInMonth
+}
+
 export function validateAnalyticsDateRange(fromDate, toDate) {
-  const isoPattern = /^\d{4}-\d{2}-\d{2}$/
   const from = String(fromDate ?? '').trim()
   const to = String(toDate ?? '').trim()
-  if (from && !isoPattern.test(from)) {
-    return 'From date must use YYYY-MM-DD format.'
+  if (from && !isValidIsoCalendarDate(from)) {
+    return 'From date must be a valid YYYY-MM-DD date (1970 or later).'
   }
-  if (to && !isoPattern.test(to)) {
-    return 'To date must use YYYY-MM-DD format.'
+  if (to && !isValidIsoCalendarDate(to)) {
+    return 'To date must be a valid YYYY-MM-DD date (1970 or later).'
   }
   if (from && to && from > to) {
     return 'From date must not be after To date.'
@@ -174,7 +195,7 @@ export function skuPayload(values) {
   }
 }
 
-export function validateReceiveQty(value) {
+export function validateReceiveQty(value, maxRemaining = MAX_INTEGER) {
   const n = Number(value)
   if (
     String(value ?? '').trim() === '' ||
@@ -183,6 +204,11 @@ export function validateReceiveQty(value) {
     n > MAX_INTEGER
   ) {
     return 'Enter a whole number greater than 0.'
+  }
+  if (Number.isInteger(maxRemaining) && n > maxRemaining) {
+    return maxRemaining <= 0
+      ? 'This carton has already reached its expected quantity.'
+      : `Enter at most ${number(maxRemaining)} remaining unit(s).`
   }
   return ''
 }
